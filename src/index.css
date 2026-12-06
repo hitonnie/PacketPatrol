@@ -170,6 +170,10 @@
     outline: none;
     --pb: var(--xp);
   }
+  .start .pixel-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 6px;
+  }
 
   /* blinking "LEVEL UP!" text */
   .xp-levelup {

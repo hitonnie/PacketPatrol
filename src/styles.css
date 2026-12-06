@@ -1199,18 +1199,45 @@ table.grid tr.sel td {
 
 /* ------------------------------------------------------------------ start screen */
 .start {
+  /* Match the website palette on the title screen. */
+  --bg: #0a0f15;
+  --text: #eff5f4;
+  --muted: #a6b7be;
+  --gold: #a7f785;
+  --focus: #d1fea6;
+  --card: #131c26;
+  --card-foreground: var(--text);
+  --foreground: var(--text);
+  --muted-foreground: var(--muted);
+  --primary: var(--gold);
+  --primary-foreground: #152613;
+  --xp: var(--primary);
+  --accent-foreground: var(--primary-foreground);
+  --secondary: #101922;
+  --secondary-foreground: var(--text);
+  --border-ui: #44604f;
+  --menu-button-primary-border: var(--primary);
+  --menu-button-secondary-border: #728d80;
+  --menu-button-secondary-hover: #1a2934;
+  color: var(--text);
   position: fixed;
   inset: 0;
   overflow: auto;
   background:
-    linear-gradient(rgb(255 255 255 / 0.035) 2px, transparent 2px) 0 0 / 32px 32px,
-    linear-gradient(90deg, rgb(255 255 255 / 0.035) 2px, transparent 2px) 0 0 / 32px 32px,
-    radial-gradient(900px 600px at 15% 10%, #13213a 0%, transparent 60%),
-    var(--bg);
+    linear-gradient(#90d39210 1px, transparent 1px) 0 0 / 2.25rem 2.25rem,
+    linear-gradient(90deg, #90d39210 1px, transparent 1px) 0 0 / 2.25rem 2.25rem,
+    radial-gradient(ellipse at 81% 46%, #1e352b 0, #101b23 39%, var(--bg) 72%);
   display: flex;
   align-items: safe center;
   justify-content: center;
   padding: 32px 24px;
+}
+.start :is(select, input[type='text']) {
+  background: #142029;
+  --pb: #728d80;
+}
+.start :is(select, input[type='text']):focus {
+  --pb: var(--focus);
 }
 .feature-list {
   display: grid;

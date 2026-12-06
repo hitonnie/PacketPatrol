@@ -8,10 +8,10 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:brightness-110 [--pb:#dbeafe]',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-[#32323c] [--pb:#8a8a94]',
+        default: 'bg-primary text-primary-foreground hover:brightness-110 [--pb:var(--menu-button-primary-border,#dbeafe)]',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-[var(--menu-button-secondary-hover,#32323c)] [--pb:var(--menu-button-secondary-border,#8a8a94)]',
         outline: 'bg-transparent text-foreground hover:bg-secondary [--pb:var(--border-ui)]',
-        xp: 'bg-xp text-accent-foreground hover:brightness-110 [--pb:#ffe7a3]',
+        xp: 'bg-xp text-accent-foreground hover:brightness-110 [--pb:var(--menu-button-primary-border,#ffe7a3)]',
         destructive: 'bg-destructive text-white hover:brightness-110 [--pb:#ffc2c4]',
         ghost: 'bg-transparent text-foreground shadow-none hover:bg-secondary',
       },

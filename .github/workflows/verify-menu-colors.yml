@@ -1,0 +1,57 @@
+name: Sync the Packet Patrol title palette
+on:
+  push:
+    branches: [verify-packet-patrol-menu-colors]
+    paths: [.github/workflows/verify-menu-colors.yml]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: packet-patrol-source
+          path: game
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: Sync the verified title screen
+        run: |
+          set -euo pipefail
+          file=$(mktemp)
+          for try in {1..70}; do
+            if curl --fail --silent --show-error https://packetpatrol.vercel.app/play/index.html -o "$file" &&
+               grep -Fq -- '--menu-button-secondary-hover' "$file"; then break; fi
+            sleep 5
+          done
+          grep -Fq -- '--menu-button-secondary-hover' "$file"
+          cd game
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          changes = json.loads("{\"src/styles.css\":[[[\".start {\",\"  position: fixed;\"],[\".start {\",\"  /* Match the website palette on the title screen. */\",\"  --bg: #0a0f15;\",\"  --text: #eff5f4;\",\"  --muted: #a6b7be;\",\"  --gold: #a7f785;\",\"  --focus: #d1fea6;\",\"  --card: #131c26;\",\"  --card-foreground: var(--text);\",\"  --foreground: var(--text);\",\"  --muted-foreground: var(--muted);\",\"  --primary: var(--gold);\",\"  --primary-foreground: #152613;\",\"  --xp: var(--primary);\",\"  --accent-foreground: var(--primary-foreground);\",\"  --secondary: #101922;\",\"  --secondary-foreground: var(--text);\",\"  --border-ui: #44604f;\",\"  --menu-button-primary-border: var(--primary);\",\"  --menu-button-secondary-border: #728d80;\",\"  --menu-button-secondary-hover: #1a2934;\",\"  color: var(--text);\",\"  position: fixed;\"]],[[\"    linear-gradient(rgb(255 255 255 / 0.035) 2px, transparent 2px) 0 0 / 32px 32px,\",\"    linear-gradient(90deg, rgb(255 255 255 / 0.035) 2px, transparent 2px) 0 0 / 32px 32px,\",\"    radial-gradient(900px 600px at 15% 10%, #13213a 0%, transparent 60%),\",\"    var(--bg);\"],[\"    linear-gradient(#90d39210 1px, transparent 1px) 0 0 / 2.25rem 2.25rem,\",\"    linear-gradient(90deg, #90d39210 1px, transparent 1px) 0 0 / 2.25rem 2.25rem,\",\"    radial-gradient(ellipse at 81% 46%, #1e352b 0, #101b23 39%, var(--bg) 72%);\"]],[[\"  padding: 32px 24px;\",\"}\",\".feature-list {\"],[\"  padding: 32px 24px;\",\"}\",\".start :is(select, input[type='text']) {\",\"  background: #142029;\",\"  --pb: #728d80;\",\"}\",\".start :is(select, input[type='text']):focus {\",\"  --pb: var(--focus);\",\"}\",\".feature-list {\"]]],\"src/components/ui/8bit-button.tsx\":[[[\"        default: 'bg-primary text-primary-foreground hover:brightness-110 [--pb:#dbeafe]',\",\"        secondary: 'bg-secondary text-secondary-foreground hover:bg-[#32323c] [--pb:#8a8a94]',\"],[\"        default: 'bg-primary text-primary-foreground hover:brightness-110 [--pb:var(--menu-button-primary-border,#dbeafe)]',\",\"        secondary: 'bg-secondary text-secondary-foreground hover:bg-[var(--menu-button-secondary-hover,#32323c)] [--pb:var(--menu-button-secondary-border,#8a8a94)]',\"]],[[\"        xp: 'bg-xp text-accent-foreground hover:brightness-110 [--pb:#ffe7a3]',\"],[\"        xp: 'bg-xp text-accent-foreground hover:brightness-110 [--pb:var(--menu-button-primary-border,#ffe7a3)]',\"]]],\"src/index.css\":[[[\"  .pixel-btn:focus-visible {\",\"    outline: none;\",\"    --pb: var(--xp);\",\"  }\"],[\"  .pixel-btn:focus-visible {\",\"    outline: none;\",\"    --pb: var(--xp);\",\"  }\",\"  .start .pixel-btn:focus-visible {\",\"    outline: 2px solid var(--focus);\",\"    outline-offset: 6px;\",\"  }\"]]]}")
+          for name, groups in changes.items():
+              path = Path(name)
+              text = path.read_text(encoding='utf-8')
+              for before, after in groups:
+                  old = '\n'.join(before) + '\n'
+                  assert text.count(old) == 1, (name, old)
+                  text = text.replace(old, '\n'.join(after) + '\n', 1)
+              path.write_bytes(text.encode('utf-8'))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/styles.css src/index.css src/components/ui/8bit-button.tsx
+          git diff --cached --check
+          git commit -m 'Apply the website palette to the game title screen'
+          git push origin HEAD:refs/heads/packet-patrol-source
+          cd ../site
+          cp "$file" play/index.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add play/index.html
+          git commit -m 'Sync the game title screen colors'
+          git push origin HEAD:refs/heads/main

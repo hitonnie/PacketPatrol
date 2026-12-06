@@ -93,5 +93,7 @@
   "Desk cable knocked loose": ["Câble du poste débranché", "工位网线松脱", "Cable del puesto desconectado", "Cavo della postazione scollegato", "デスクのケーブルが抜けた", "Кабель на рабочем месте отсоединён", "Cabo do posto desligado"],
   "Typo in access VLAN after a desk move": ["VLAN d’accès erroné après un déplacement", "工位搬迁后接入 VLAN 配置错误", "VLAN de acceso incorrecta tras mover un puesto", "VLAN di accesso errata dopo uno spostamento", "席の移動後にアクセスVLANを誤設定", "Неверный VLAN доступа после переноса рабочего места", "VLAN de acesso incorreta após mudança de posto"],
   "Wrong default-router in DHCP pool": ["Passerelle incorrecte dans la plage DHCP", "DHCP 地址池中的默认网关错误", "Puerta de enlace incorrecta en el grupo DHCP", "Gateway errato nel pool DHCP", "DHCPプールのデフォルトゲートウェイが誤っている", "Неверный шлюз в пуле DHCP", "Gateway incorreto na pool DHCP"],
-  "DNS service crashed": ["Service DNS arrêté", "DNS 服务崩溃", "Servicio DNS caído", "Servizio DNS bloccato", "DNSサービスが停止", "Служба DNS завершилась с ошибкой", "Serviço DNS em falha"]
+  "DNS service crashed": ["Service DNS arrêté", "DNS 服务崩溃", "Servicio DNS caído", "Servizio DNS bloccato", "DNSサービスが停止", "Служба DNS завершилась с ошибкой", "Serviço DNS em falha"],
+  "Start practice": ["Lancer l’exercice", "开始练习", "Iniciar práctica", "Avvia esercitazione", "演習を始める", "Начать тренировку", "Iniciar prática"],
+  "Choose an incident, then select Start practice.": ["Choisissez un incident, puis sélectionnez Lancer l’exercice.", "选择一个事件，然后选择“开始练习”。", "Elige un incidente y luego selecciona Iniciar práctica.", "Scegli un incidente, poi seleziona Avvia esercitazione.", "障害を選び、「演習を始める」を選択してください。", "Выберите инцидент и нажмите «Начать тренировку».", "Escolhe um incidente e seleciona Iniciar prática."]
 }

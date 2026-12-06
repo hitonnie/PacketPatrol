@@ -24,15 +24,16 @@ export function App() {
 }
 
 function Screens() {
-  const [game, setGame] = useState<Game | null>(null);
+  const [session, setSession] = useState<{ game: Game; incidentId?: string } | null>(null);
   const [gen, setGen] = useState(0);
-  if (!game) return <StartScreen onStart={(g) => { setGame(g); setGen((n) => n + 1); }} />;
+  if (!session) return <StartScreen onStart={(game, incidentId) => { setSession({ game, incidentId }); setGen((n) => n + 1); }} />;
   return (
     <GameScreen
       key={gen}
-      game={game}
+      game={session.game}
+      initialIncidentId={session.incidentId}
       restart={(g) => {
-        setGame(g ?? null);
+        setSession(g ? { game: g } : null);
         setGen((n) => n + 1);
       }}
     />
@@ -57,8 +58,10 @@ const INITIAL_UI: UiState = {
 
 const DRAWER_KEYS: Record<string, DrawerId> = { i: 'inbox', t: 'tasks', b: 'shop', m: 'manager', h: 'manual', n: 'network', l: 'feed' };
 
-function GameScreen({ game, restart }: { game: Game; restart: (g?: Game) => void }) {
-  const [ui, setUiState] = useState<UiState>(INITIAL_UI);
+function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialIncidentId?: string; restart: (g?: Game) => void }) {
+  const [ui, setUiState] = useState<UiState>(() => initialIncidentId
+    ? { ...INITIAL_UI, expandedIncident: initialIncidentId, incidentsOpen: true }
+    : INITIAL_UI);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [workspaceSize, setWorkspaceSize] = useState({ width: 0, height: 0 });
   const cameraRef = useRef<Camera>({ x: (BW * T) / 2, y: (BH * T) / 2, zoom: 0.8 });

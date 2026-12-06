@@ -18,16 +18,20 @@ const FEATURES = [
 
 const practiceScenarios = desktop ? ADVANCED_SCENARIOS : DEMO_SCENARIOS;
 
-export function StartScreen({ onStart }: { onStart: (g: Game) => void }) {
+export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t } = useLanguage();
   const [saved] = useState(() => Game.load());
+  const [requestedPractice] = useState(() => {
+    const id = new URLSearchParams(window.location.search).get('scenario');
+    return !desktop && practiceScenarios.some((scenario) => scenario.id === id) ? id ?? '' : '';
+  });
   const [tutorial, setTutorial] = useState(true);
   const [hintMode, setHintMode] = useState<'earned' | 'free'>('earned');
   const [seed, setSeed] = useState('');
   const [repro, setRepro] = useState(false);
   const [options, setOptions] = useState(false);
-  const [showPractice, setShowPractice] = useState(false);
-  const [practiceId, setPracticeId] = useState('');
+  const [showPractice, setShowPractice] = useState(!!requestedPractice);
+  const [practiceId, setPracticeId] = useState(requestedPractice);
   const [confirmNew, setConfirmNew] = useState(false);
   const [startError, setStartError] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
@@ -55,14 +59,14 @@ export function StartScreen({ onStart }: { onStart: (g: Game) => void }) {
       setStartError('Save failed. Continue your previous game or try again.');
       return;
     }
-    onStart(g);
+    onStart(g, practice ? g.openIncidents()[0]?.id : undefined);
   };
 
   const items: MainMenuItem[] = [
     ...(saved ? [{ id: 'continue', label: t('Continue').toUpperCase(), variant: 'xp' as const, action: () => onStart(saved), hint: `Resume ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` }] : []),
     {
       id: 'new',
-      label: t(confirmNew ? 'Overwrite save?' : 'New game').toUpperCase(),
+      label: t(confirmNew ? 'Overwrite save?' : practiceId ? 'Start practice' : 'New game').toUpperCase(),
       variant: confirmNew ? 'destructive' : saved ? 'default' : 'xp',
       action: () => (saved && !confirmNew ? setConfirmNew(true) : start()),
       hint: saved ? 'Starts over and replaces your saved game (click twice)' : 'Start your first shift',
@@ -130,7 +134,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game) => void }) {
                   <option value="">{t('Normal shift')}</option>
                   {practiceScenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{t(scenario.name)}</option>)}
                 </select>
-                <p id="practice-incident-help" className="m-0 text-sm text-muted-foreground">{t('Choose an incident, then select New Game.')}</p>
+                <p id="practice-incident-help" className="m-0 text-sm text-muted-foreground">{t('Choose an incident, then select Start practice.')}</p>
               </div>
             )}
             {options && (

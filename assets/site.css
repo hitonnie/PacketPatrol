@@ -120,6 +120,14 @@ h3 { font-size: 1.12rem; line-height: 1.25; }
 .workflow li p { margin-top: .3rem; color: var(--muted); }
 .step-symbol { color: var(--accent); font: .85rem/1.35 var(--mono); padding: .35rem .45rem; background: #a7f7850e; border: 1px solid #a7f78525; border-radius: .25rem; }
 
+.practice-section { padding-block: clamp(2.8rem, 5vw, 4.5rem); border-top: 1px solid var(--line); background: #0e181f; }
+.practice-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); align-items: start; gap: clamp(1.5rem, 5vw, 5rem); }
+.practice-grid h2 { margin: 0; }
+.practice-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.practice-list a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .42rem; background: var(--panel); font-weight: 650; text-decoration: none; }
+.practice-list a:hover { border-color: #7f9a8f; background: #1a2934; }
+.practice-list .icon { color: var(--accent); }
+
 .gallery-section { border-block: 1px solid var(--line); background: #0d141d; }
 .section-heading { margin-bottom: 1.7rem; }
 .gallery-grid { display: grid; grid-template-columns: minmax(0, 1fr) 13.5rem; align-items: start; gap: 1.5rem; }
@@ -191,7 +199,7 @@ body:has(.lightbox[open]) { overflow: hidden; }
   h1 { font-size: clamp(2.25rem, 8.8vw, 4.6rem); }
   .hero-copy { max-width: 36rem; }
   .specs-grid > div { padding-inline: .88rem; }
-  .about-grid, .download-panel, .help-grid, .policy-grid { grid-template-columns: 1fr; }
+  .about-grid, .download-panel, .help-grid, .policy-grid, .practice-grid { grid-template-columns: 1fr; }
   .download-panel { gap: 1.75rem; }
   .gallery-grid { grid-template-columns: 1fr; }
   .gallery-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }

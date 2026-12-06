@@ -1,5 +1,13 @@
 (() => {
   const messages = {
+    "Practice Incidents": ["Incidents d’entraînement", "练习事件", "Incidentes de práctica", "Incidenti di esercitazione", "障害演習", "Тренировочные инциденты", "Incidentes de prática"],
+    "Choose your first incident": ["Choisissez votre premier incident", "选择你的第一个事件", "Elige tu primer incidente", "Scegli il tuo primo incidente", "最初の障害を選ぶ", "Выберите первый инцидент", "Escolhe o teu primeiro incidente"],
+    "Pick a fault, then select Start practice in the browser demo to open your first ticket.": ["Choisissez une panne, puis sélectionnez Lancer l’exercice dans la démo pour ouvrir votre premier ticket.", "选择一个故障，然后在浏览器演示版中选择“开始练习”，打开你的第一张工单。", "Elige un fallo y selecciona Iniciar práctica en la demo para abrir tu primer ticket.", "Scegli un guasto, poi seleziona Avvia esercitazione nella demo per aprire il tuo primo ticket.", "障害を選び、ブラウザー体験版で「演習を始める」を選択すると、最初のチケットが開きます。", "Выберите сбой и нажмите «Начать тренировку» в демоверсии, чтобы открыть первую заявку.", "Escolhe uma falha e seleciona Iniciar prática na demo para abrir o teu primeiro pedido."],
+    "Desk cable knocked loose": ["Câble du poste débranché", "工位网线松脱", "Cable del puesto desconectado", "Cavo della postazione scollegato", "デスクのケーブルが抜けた", "Кабель на рабочем месте отсоединён", "Cabo do posto desligado"],
+    "Access port administratively shut down": ["Port d’accès désactivé", "接入端口被关闭", "Puerto de acceso deshabilitado", "Porta di accesso disabilitata", "アクセスポートが無効", "Порт доступа отключён", "Porta de acesso desativada"],
+    "Typo in access VLAN after a desk move": ["VLAN d’accès erroné après un déplacement", "工位搬迁后接入 VLAN 配置错误", "VLAN de acceso incorrecta tras mover un puesto", "VLAN di accesso errata dopo uno spostamento", "席の移動後にアクセスVLANを誤設定", "Неверный VLAN доступа после переноса рабочего места", "VLAN de acesso incorreta após mudança de posto"],
+    "Wrong default-router in DHCP pool": ["Passerelle incorrecte dans la plage DHCP", "DHCP 地址池中的默认网关错误", "Puerta de enlace incorrecta en el grupo DHCP", "Gateway errato nel pool DHCP", "DHCPプールのデフォルトゲートウェイが誤っている", "Неверный шлюз в пуле DHCP", "Gateway incorreto na pool DHCP"],
+    "DNS service crashed": ["Service DNS arrêté", "DNS 服务崩溃", "Servicio DNS caído", "Servizio DNS bloccato", "DNSサービスが停止", "Служба DNS завершилась с ошибкой", "Serviço DNS em falha"],
     "Get the full game": ["Obtenir le jeu complet", "获取完整版", "Consigue el juego completo", "Scarica il gioco completo", "完全版を入手", "Скачать полную игру", "Obter o jogo completo"],
     "Play the browser demo": ["Jouer à la démo dans le navigateur", "试玩浏览器演示版", "Jugar a la demo en el navegador", "Gioca alla demo nel browser", "ブラウザーで体験版をプレイ", "Играть в демоверсию в браузере", "Jogar a demo no navegador"],
     "Free browser demo with 5 scenarios. Download the Windows edition for all 37.": ["Démo gratuite dans le navigateur avec 5 scénarios. Téléchargez la version Windows pour accéder aux 37 scénarios.", "免费浏览器演示版包含 5 个场景。下载 Windows 版，即可体验全部 37 个场景。", "Demo gratuita en el navegador con 5 escenarios. Descarga la edición para Windows para jugar los 37.", "Demo gratuita nel browser con 5 scenari. Scarica la versione per Windows per accedere a tutti e 37.", "ブラウザー版は5つのシナリオを楽しめる無料体験版です。全37件はWindows版でプレイできます。", "Бесплатная демоверсия в браузере включает 5 сценариев. Все 37 сценариев доступны в версии для Windows.", "Demo gratuita no navegador com 5 cenários. Descarrega a edição Windows para jogar os 37."],
@@ -107,7 +115,8 @@
       if (Object.hasOwn(messages, value)) attributes.push([element, attr, value]);
     }
   }
-  const playLinks = [...document.querySelectorAll('a[href="./play/index.html"]')];
+  const playLinks = Array.from(document.querySelectorAll('a[href="./play/index.html"], a[href^="./play/index.html?"]'), (link) =>
+    [link, new URL(link.href)]);
   function apply(language, updateUrl = false) {
     const index = locales.indexOf(language) - 1;
     const translate = (text) => messages[text]?.[index] ?? text;
@@ -118,7 +127,10 @@
       node.nodeValue = original.replace(original.trim(), translate(original.trim()));
     }
     for (const [element, attr, original] of attributes) element.setAttribute(attr, translate(original));
-    for (const a of playLinks) a.href = './play/index.html?lang=' + encodeURIComponent(language);
+    for (const [link, url] of playLinks) {
+      url.searchParams.set('lang', language);
+      link.href = './play/index.html' + url.search;
+    }
     window.packetPatrolTranslate = translate;
     document.dispatchEvent(new Event('packet-patrol-language'));
     if (updateUrl) {

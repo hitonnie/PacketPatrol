@@ -1,0 +1,96 @@
+name: Sync the Packet Patrol practice improvements
+on:
+  push:
+    branches: [verify-packet-patrol-practice]
+    paths: [.github/workflows/verify-practice.yml]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: packet-patrol-source
+          path: game
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: Verify the live update and sync the source
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          mkdir -p "$scratch/play" "$scratch/assets"
+          base=https://packetpatrol.vercel.app
+          for try in {1..60}; do
+            if curl --fail --silent --show-error "$base/" -o "$scratch/index.html" &&
+               grep -Fq 'Choose your first incident' "$scratch/index.html"; then break; fi
+            sleep 5
+          done
+          grep -Fq 'Choose your first incident' "$scratch/index.html"
+          grep -Fq 'Packet-Patrol-Setup-1.0.6.exe' "$scratch/index.html"
+          for file in assets/site.css assets/languages.js play/index.html; do
+            curl --fail --silent --show-error "$base/$file" -o "$scratch/$file"
+          done
+          grep -Fq 'Choose an incident, then select Start practice.' "$scratch/play/index.html"
+          grep -Fq 'Choisissez votre premier incident' "$scratch/assets/languages.js"
+          cd game
+          python - <<'PY'
+          from pathlib import Path
+          import json, sys
+          
+          site_root = Path(sys.argv[1]) if len(sys.argv) == 2 else None
+          changes=json.loads("{\"src/ui/StartScreen.tsx\":[[[\"const practiceScenarios = desktop ? ADVANCED_SCENARIOS : DEMO_SCENARIOS;\",\"\",\"export function StartScreen({ onStart }: { onStart: (g: Game) => void }) {\",\"  const { t } = useLanguage();\",\"  const [saved] = useState(() => Game.load());\"],[\"const practiceScenarios = desktop ? ADVANCED_SCENARIOS : DEMO_SCENARIOS;\",\"\",\"export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {\",\"  const { t } = useLanguage();\",\"  const [saved] = useState(() => Game.load());\",\"  const [requestedPractice] = useState(() => {\",\"    const id = new URLSearchParams(window.location.search).get('scenario');\",\"    return !desktop && practiceScenarios.some((scenario) => scenario.id === id) ? id ?? '' : '';\",\"  });\"]],[[\"  const [showPractice, setShowPractice] = useState(false);\",\"  const [practiceId, setPracticeId] = useState('');\"],[\"  const [showPractice, setShowPractice] = useState(!!requestedPractice);\",\"  const [practiceId, setPracticeId] = useState(requestedPractice);\"]],[[\"    onStart(g);\"],[\"    onStart(g, practice ? g.openIncidents()[0]?.id : undefined);\"]],[[\"      label: t(confirmNew ? 'Overwrite save?' : 'New game').toUpperCase(),\"],[\"      label: t(confirmNew ? 'Overwrite save?' : practiceId ? 'Start practice' : 'New game').toUpperCase(),\"]],[[\"                <p id=\\\"practice-incident-help\\\" className=\\\"m-0 text-sm text-muted-foreground\\\">{t('Choose an incident, then select New Game.')}</p>\"],[\"                <p id=\\\"practice-incident-help\\\" className=\\\"m-0 text-sm text-muted-foreground\\\">{t('Choose an incident, then select Start practice.')}</p>\"]]],\"src/ui/App.tsx\":[[[\"function Screens() {\",\"  const [game, setGame] = useState<Game | null>(null);\",\"  const [gen, setGen] = useState(0);\",\"  if (!game) return <StartScreen onStart={(g) => { setGame(g); setGen((n) => n + 1); }} />;\",\"  return (\",\"    <GameScreen\",\"      key={gen}\",\"      game={game}\",\"      restart={(g) => {\",\"        setGame(g ?? null);\"],[\"function Screens() {\",\"  const [session, setSession] = useState<{ game: Game; incidentId?: string } | null>(null);\",\"  const [gen, setGen] = useState(0);\",\"  if (!session) return <StartScreen onStart={(game, incidentId) => { setSession({ game, incidentId }); setGen((n) => n + 1); }} />;\",\"  return (\",\"    <GameScreen\",\"      key={gen}\",\"      game={session.game}\",\"      initialIncidentId={session.incidentId}\",\"      restart={(g) => {\",\"        setSession(g ? { game: g } : null);\"]],[[\"function GameScreen({ game, restart }: { game: Game; restart: (g?: Game) => void }) {\",\"  const [ui, setUiState] = useState<UiState>(INITIAL_UI);\"],[\"function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialIncidentId?: string; restart: (g?: Game) => void }) {\",\"  const [ui, setUiState] = useState<UiState>(() => initialIncidentId\",\"    ? { ...INITIAL_UI, expandedIncident: initialIncidentId, incidentsOpen: true }\",\"    : INITIAL_UI);\"]]],\"website/dist/index.html\":[[[\"        <a href=\\\"#about\\\">About</a>\"],[\"        <a href=\\\"#practice\\\">Practice Incidents</a>\",\"        <a href=\\\"#about\\\">About</a>\"]],[[\"            <a class=\\\"button button-primary\\\" href=\\\"#download\\\"><span class=\\\"icon icon-download\\\" aria-hidden=\\\"true\\\"></span> Get the full game</a>\",\"            <a class=\\\"button button-outline\\\" href=\\\"./play/index.html\\\"><span class=\\\"icon icon-play\\\" aria-hidden=\\\"true\\\"></span> Play the browser demo</a>\"],[\"            <a class=\\\"button button-primary\\\" href=\\\"./play/index.html\\\"><span class=\\\"icon icon-play\\\" aria-hidden=\\\"true\\\"></span> Play the browser demo</a>\",\"            <a class=\\\"button button-outline\\\" href=\\\"#download\\\"><span class=\\\"icon icon-download\\\" aria-hidden=\\\"true\\\"></span> Get the full game</a>\"]],[[\"    <section class=\\\"section gallery-section\\\" id=\\\"screenshots\\\" aria-labelledby=\\\"screenshots-title\\\">\"],[\"    <section class=\\\"practice-section\\\" id=\\\"practice\\\" aria-labelledby=\\\"practice-title\\\">\",\"      <div class=\\\"wrap practice-grid\\\">\",\"        <div>\",\"          <h2 id=\\\"practice-title\\\">Choose your first incident</h2>\",\"          <p class=\\\"section-intro\\\">Pick a fault, then select Start practice in the browser demo to open your first ticket.</p>\",\"        </div>\",\"        <ul class=\\\"practice-list\\\">\",\"          <li><a href=\\\"./play/index.html?scenario=cable-unplugged\\\"><span>Desk cable knocked loose</span><span class=\\\"icon icon-play\\\" aria-hidden=\\\"true\\\"></span></a></li>\",\"          <li><a href=\\\"./play/index.html?scenario=port-shutdown\\\"><span>Access port administratively shut down</span><span class=\\\"icon icon-play\\\" aria-hidden=\\\"true\\\"></span></a></li>\",\"          <li><a href=\\\"./play/index.html?scenario=wrong-access-vlan\\\"><span>Typo in access VLAN after a desk move</span><span class=\\\"icon icon-play\\\" aria-hidden=\\\"true\\\"></span></a></li>\",\"          <li><a href=\\\"./play/index.html?scenario=dhcp-wrong-gateway\\\"><span>Wrong default-router in DHCP pool</span><span class=\\\"icon icon-play\\\" aria-hidden=\\\"true\\\"></span></a></li>\",\"          <li><a href=\\\"./play/index.html?scenario=dns-service-down\\\"><span>DNS service crashed</span><span class=\\\"icon icon-play\\\" aria-hidden=\\\"true\\\"></span></a></li>\",\"        </ul>\",\"      </div>\",\"    </section>\",\"\",\"    <section class=\\\"section gallery-section\\\" id=\\\"screenshots\\\" aria-labelledby=\\\"screenshots-title\\\">\"]]],\"website/dist/assets/site.css\":[[[\".gallery-section { border-block: 1px solid var(--line); background: #0d141d; }\"],[\".practice-section { padding-block: clamp(2.8rem, 5vw, 4.5rem); border-top: 1px solid var(--line); background: #0e181f; }\",\".practice-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); align-items: start; gap: clamp(1.5rem, 5vw, 5rem); }\",\".practice-grid h2 { margin: 0; }\",\".practice-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }\",\".practice-list a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .42rem; background: var(--panel); font-weight: 650; text-decoration: none; }\",\".practice-list a:hover { border-color: #7f9a8f; background: #1a2934; }\",\".practice-list .icon { color: var(--accent); }\",\"\",\".gallery-section { border-block: 1px solid var(--line); background: #0d141d; }\"]],[[\"  .about-grid, .download-panel, .help-grid, .policy-grid { grid-template-columns: 1fr; }\"],[\"  .about-grid, .download-panel, .help-grid, .policy-grid, .practice-grid { grid-template-columns: 1fr; }\"]]],\"website/dist/assets/languages.js\":[[[\"  const playLinks = [...document.querySelectorAll('a[href=\\\"./play/index.html\\\"]')];\"],[\"  const playLinks = Array.from(document.querySelectorAll('a[href=\\\"./play/index.html\\\"], a[href^=\\\"./play/index.html?\\\"]'), (link) =>\",\"    [link, new URL(link.href)]);\"]],[[\"    for (const a of playLinks) a.href = './play/index.html?lang=' + encodeURIComponent(language);\"],[\"    for (const [link, url] of playLinks) {\",\"      url.searchParams.set('lang', language);\",\"      link.href = './play/index.html' + url.search;\",\"    }\"]]]}")
+          for name, edits in changes.items():
+              if name.startswith('website/dist/'):
+                  if site_root is None:
+                      continue
+                  file = site_root / name.removeprefix('website/dist/')
+              else:
+                  file = Path(name)
+              text = file.read_text(encoding='utf-8')
+              for before, after in edits:
+                  old = '\n'.join(before) + '\n'
+                  assert text.count(old) == 1, (file, old)
+                  text = text.replace(old, '\n'.join(after) + '\n', 1)
+              file.write_bytes(text.encode('utf-8'))
+          from pathlib import Path
+          import json
+          
+          messages = json.loads("{\"Practice Incidents\":[\"Incidents d’entraînement\",\"练习事件\",\"Incidentes de práctica\",\"Incidenti di esercitazione\",\"障害演習\",\"Тренировочные инциденты\",\"Incidentes de prática\"],\"Choose your first incident\":[\"Choisissez votre premier incident\",\"选择你的第一个事件\",\"Elige tu primer incidente\",\"Scegli il tuo primo incidente\",\"最初の障害を選ぶ\",\"Выберите первый инцидент\",\"Escolhe o teu primeiro incidente\"],\"Pick a fault, then select Start practice in the browser demo to open your first ticket.\":[\"Choisissez une panne, puis sélectionnez Lancer l’exercice dans la démo pour ouvrir votre premier ticket.\",\"选择一个故障，然后在浏览器演示版中选择“开始练习”，打开你的第一张工单。\",\"Elige un fallo y selecciona Iniciar práctica en la demo para abrir tu primer ticket.\",\"Scegli un guasto, poi seleziona Avvia esercitazione nella demo per aprire il tuo primo ticket.\",\"障害を選び、ブラウザー体験版で「演習を始める」を選択すると、最初のチケットが開きます。\",\"Выберите сбой и нажмите «Начать тренировку» в демоверсии, чтобы открыть первую заявку.\",\"Escolhe uma falha e seleciona Iniciar prática na demo para abrir o teu primeiro pedido.\"],\"Start practice\":[\"Lancer l’exercice\",\"开始练习\",\"Iniciar práctica\",\"Avvia esercitazione\",\"演習を始める\",\"Начать тренировку\",\"Iniciar prática\"],\"Choose an incident, then select Start practice.\":[\"Choisissez un incident, puis sélectionnez Lancer l’exercice.\",\"选择一个事件，然后选择“开始练习”。\",\"Elige un incidente y luego selecciona Iniciar práctica.\",\"Scegli un incidente, poi seleziona Avvia esercitazione.\",\"障害を選び、「演習を始める」を選択してください。\",\"Выберите инцидент и нажмите «Начать тренировку».\",\"Escolhe um incidente e seleciona Iniciar prática.\"]}")
+          game = Path('src/content/translations.json')
+          text = game.read_text(encoding='utf-8')
+          catalog = json.loads(text)
+          entries = {key: messages[key] for key in ('Start practice', 'Choose an incident, then select Start practice.')}
+          assert not entries.keys() & catalog.keys()
+          addition = ',\n'.join('  ' + json.dumps(k, ensure_ascii=False) + ': ' + json.dumps(v, ensure_ascii=False) for k,v in entries.items())
+          game.write_bytes((text.rstrip()[:-1].rstrip() + ',\n' + addition + '\n}\n').encode('utf-8'))
+          
+          if site_root is not None:
+              site = site_root / 'assets/languages.js'
+              web_entries = {k: v for k, v in messages.items() if k not in entries}
+              for name in ['Desk cable knocked loose', 'Access port administratively shut down', 'Typo in access VLAN after a desk move', 'Wrong default-router in DHCP pool', 'DNS service crashed']:
+                  web_entries[name] = catalog[name]
+              text = site.read_text(encoding='utf-8')
+              marker = '  const messages = {\n'
+              assert text.count(marker) == 1
+              extra = ''.join('    ' + json.dumps(k, ensure_ascii=False) + ': ' + json.dumps(v, ensure_ascii=False) + ',\n' for k,v in web_entries.items())
+              site.write_bytes(text.replace(marker, marker + extra, 1).encode('utf-8'))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/ui/App.tsx src/ui/StartScreen.tsx src/content/translations.json
+          git diff --cached --check
+          git commit -m 'Open the selected practice incident when a session starts'
+          git push origin HEAD:refs/heads/packet-patrol-source
+          cd ../site
+          cp "$scratch/index.html" index.html
+          cp "$scratch/play/index.html" play/index.html
+          cp "$scratch/assets/"{site.css,languages.js} assets/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html assets/site.css assets/languages.js play/index.html
+          git commit -m 'Sync the improved browser practice experience'
+          git push origin HEAD:refs/heads/main

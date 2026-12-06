@@ -1,0 +1,58 @@
+name: Sync the language picker spacing fix
+on:
+  push:
+    branches: [verify-language-picker-spacing]
+    paths: [.github/workflows/verify-language-spacing.yml]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: packet-patrol-source
+          path: game
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: Sync the browser build and source
+        run: |
+          set -euo pipefail
+          file=$(mktemp)
+          for try in {1..44}; do
+            if curl --fail --silent --show-error https://packetpatrol.vercel.app/play/index.html -o "$file" &&
+               grep -Fq 'flex flex-wrap items-center gap-x-3 gap-y-2' "$file"; then break; fi
+            sleep 5
+          done
+          grep -Fq 'flex flex-wrap items-center gap-x-3 gap-y-2' "$file"
+          cd game
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          changes = json.loads("{\"src/ui/Language.tsx\":[[[\"export function LanguagePicker() {\"],[\"export function LanguagePicker({ className }: { className?: string }) {\"]],[[\"  return <div>\",\"    <div className=\\\"field\\\">\"],[\"  return <div className={className}>\",\"    <div className=\\\"flex flex-wrap items-center gap-x-3 gap-y-2\\\">\"]],[[\"      <select id={id} value={language} onChange={(event) => setLanguage(event.target.value as Locale)}>\"],[\"      <select className=\\\"w-36 max-w-full\\\" id={id} value={language} onChange={(event) => setLanguage(event.target.value as Locale)}>\"]],[[\"    {language !== 'en' && <p className=\\\"muted\\\">{t('Some incident text, the manual, and terminal output are in English.')}</p>}\"],[\"    {language !== 'en' && <p className=\\\"muted mt-2\\\">{t('Some incident text, the manual, and terminal output are in English.')}</p>}\"]]],\"src/ui/StartScreen.tsx\":[[[\"            <LanguagePicker />\"],[\"            <LanguagePicker className=\\\"mt-5\\\" />\"]]]}")
+          for name, blocks in changes.items():
+              path = Path(name)
+              text = path.read_text(encoding='utf-8')
+              for before, after in blocks:
+                  old = '\n'.join(before) + '\n'
+                  new = '\n'.join(after) + '\n'
+                  assert text.count(old) == 1, (name, old)
+                  text = text.replace(old, new, 1)
+              path.write_bytes(text.encode('utf-8'))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/ui/Language.tsx src/ui/StartScreen.tsx
+          git diff --cached --check
+          git commit -m 'Fix spacing around the game language picker'
+          git push origin HEAD:refs/heads/packet-patrol-source
+          cd ../site
+          cp "$file" play/index.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add play/index.html
+          git commit -m 'Sync the language picker spacing fix'
+          git push origin HEAD:refs/heads/main

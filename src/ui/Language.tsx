@@ -40,16 +40,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   </LanguageContext.Provider>;
 }
 
-export function LanguagePicker() {
+export function LanguagePicker({ className }: { className?: string }) {
   const { language, setLanguage, t } = useLanguage();
   const id = useId();
-  return <div>
-    <div className="field">
+  return <div className={className}>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <label htmlFor={id}>{t('Language')}</label>
-      <select id={id} value={language} onChange={(event) => setLanguage(event.target.value as Locale)}>
+      <select className="w-36 max-w-full" id={id} value={language} onChange={(event) => setLanguage(event.target.value as Locale)}>
         {localeNames.map(([id, name]) => <option key={id} value={id} lang={id}>{name}</option>)}
       </select>
     </div>
-    {language !== 'en' && <p className="muted">{t('Some incident text, the manual, and terminal output are in English.')}</p>}
+    {language !== 'en' && <p className="muted mt-2">{t('Some incident text, the manual, and terminal output are in English.')}</p>}
   </div>;
 }

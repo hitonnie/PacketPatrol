@@ -118,7 +118,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
 
         <div ref={menuRef} className="start-menu flex min-w-0 justify-center">
           <MainMenu className="w-full max-w-[460px]" items={items} title={t('Main Menu')} description={saved ? `SAVE: ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` : 'NEW HIRE · DAY 1'}>
-            <LanguagePicker />
+            <LanguagePicker className="mt-5" />
             {startError && <p className="tone-warn" role="alert">{startError}</p>}
             {saved && (
               <p className="retro mt-6 text-center text-[9px] leading-loose text-muted-foreground">

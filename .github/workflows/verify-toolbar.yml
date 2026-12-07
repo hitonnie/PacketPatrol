@@ -18,16 +18,12 @@ jobs:
         with:
           ref: packet-patrol-source
           path: game
-      - name: Publish matching source and browser files
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and publish matching source and browser files
         run: |
           set -euo pipefail
-          file=$(mktemp)
-          for attempt in {1..90}; do
-            if curl --fail --silent https://raw.githubusercontent.com/hitonnie/Packet-Patrol/c89f17cc48c084c54e3d3c03871ece0d7e8da813/play/index.html -o "$file" &&
-               grep -Fq -- 'game-tools-adaptive' "$file"; then break; fi
-            sleep 5
-          done
-          grep -Fq -- 'game-tools-adaptive' "$file"
           cd game
           python - <<'PY'
           import base64
@@ -45,12 +41,15 @@ jobs:
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          npm ci --no-audit --no-fund
+          npm run build:browser
+          grep -Fq -- 'game-tools-adaptive' website/dist/play/index.html
           git add src
           git diff --cached --check
           git commit -m 'Fit the game toolbar without scrolling'
           git push origin HEAD:refs/heads/packet-patrol-source
           cd ../site
-          cp "$file" play/index.html
+          cp ../game/website/dist/play/index.html play/index.html
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add play/index.html

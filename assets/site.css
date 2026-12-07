@@ -40,16 +40,14 @@ a { color: inherit; }
 .skip-link:focus { transform: none; }
 
 .site-header { position: sticky; top: 0; z-index: 5; background: #0a0f15f5; border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
-.header-inner { display: grid; grid-template-columns: 1fr auto 1fr; min-height: 4.625rem; align-items: center; gap: 1.5rem; }
+.header-inner { display: grid; grid-template-columns: auto 1fr; min-height: 4.625rem; align-items: center; gap: 1.5rem; }
 .brand { display: inline-flex; justify-self: start; align-items: center; gap: .7rem; text-decoration: none; }
 .brand img { image-rendering: pixelated; }
 .brand span { font: .75rem/1.45 'NetOps Pixel', var(--mono); letter-spacing: .015em; }
+.main-nav { justify-self: end; }
 .main-nav, .footer-inner nav { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(1rem, 2.8vw, 2.6rem); }
 .main-nav a, .footer-inner nav a { font-size: .92rem; color: var(--muted); text-decoration: none; font-weight: 600; }
 .main-nav a:hover, .footer-inner nav a:hover { color: var(--accent); }
-.site-language { justify-self: end; }
-.site-language select { max-inline-size: 9.5rem; padding: .45rem; color: var(--text); background: #142029; border: 1px solid #4a6151; border-radius: .3rem; font: inherit; }
-.language-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; min-height: 3.25rem; padding: .7rem 1.2rem; border: 1px solid transparent; border-radius: .42rem; font-size: .94rem; line-height: 1.25; font-weight: 750; text-decoration: none; cursor: pointer; transition: background-color .16s ease, color .16s ease, border-color .16s ease; }
 .button-small { min-height: 2.55rem; padding: .52rem .82rem; font-size: .86rem; }
@@ -194,7 +192,7 @@ body:has(.lightbox[open]) { overflow: hidden; }
 @media (max-width: 52rem) {
   html { scroll-padding-top: 7.5rem; }
   .header-inner { grid-template-columns: 1fr auto; gap: .55rem 1rem; padding-block: .65rem .7rem; }
-  .main-nav { grid-column: 1 / -1; grid-row: 2; gap: 1.45rem; }
+  .main-nav { justify-self: start; grid-column: 1 / -1; grid-row: 2; gap: 1.45rem; }
   .hero-grid { grid-template-columns: 1fr; padding-block: 4rem 3.1rem; gap: 2rem; }
   h1 { font-size: clamp(2.25rem, 8.8vw, 4.6rem); }
   .hero-copy { max-width: 36rem; }

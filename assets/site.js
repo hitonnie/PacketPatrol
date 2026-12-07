@@ -18,8 +18,7 @@ function selectScreenshot(thumbnail) {
   galleryLabel.textContent = title;
   galleryDescription.textContent = description;
   galleryLink.href = thumbnail.href;
-  const enlarge = window.packetPatrolTranslate?.('Enlarge') ?? 'Enlarge';
-  galleryLink.setAttribute('aria-label', `${enlarge}: ${title}`);
+  galleryLink.setAttribute('aria-label', `Enlarge: ${title}`);
   for (const option of thumbnails) {
     if (option === thumbnail) option.setAttribute('aria-current', 'true');
     else option.removeAttribute('aria-current');
@@ -33,15 +32,6 @@ for (const thumbnail of thumbnails) {
     selectScreenshot(thumbnail);
   });
 }
-
-document.addEventListener('packet-patrol-language', () => {
-  const selected = thumbnails.find((thumbnail) => thumbnail.hasAttribute('aria-current'));
-  if (selected) selectScreenshot(selected);
-  if (lightbox.open) {
-    lightboxTitle.textContent = galleryLabel.textContent;
-    lightboxImage.alt = galleryImage.alt;
-  }
-});
 
 galleryLink.addEventListener('click', (event) => {
   if (!isRegularClick(event) || typeof lightbox.showModal !== 'function') return;

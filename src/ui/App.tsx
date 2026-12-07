@@ -275,7 +275,7 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
             <PinnedManual />
           </div>
           <Tutorial />
-          <div className="game-tools">
+          <div className="game-tools game-tools-adaptive">
             <Dock />
             <MapControls />
           </div>

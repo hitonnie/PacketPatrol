@@ -10,7 +10,7 @@ import { Icon } from './icons';
 import { clampCam } from './OfficeView';
 
 export function Dock() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { game, ui, setDrawer, setUi } = useUi();
   useGameTick(game);
   const s = game.s;
@@ -28,11 +28,11 @@ export function Dock() {
     { id: 'feed', label: 'Event log', icon: 'list', key: 'L' },
   ];
   return (
-    <nav className="dock" aria-label="Main panels">
+    <nav className="dock" aria-label={t('Main panels')}>
       {items.map((it) => (
         <button key={it.id} className={`dock-btn ${ui.drawer === it.id ? 'active' : ''}`} onClick={() => setDrawer(ui.drawer === it.id ? null : it.id)} aria-label={t(it.label)} aria-pressed={ui.drawer === it.id} title={`${t(it.label)} (${it.key})`}>
           <Icon name={it.icon} size={26} />
-          <span className="lbl">{t(it.label)}</span>
+          <span className="lbl">{language !== 'en' && it.id === 'manager' ? t('Manager (dock)') : language !== 'en' && it.id === 'feed' ? t('Log (short)') : t(it.label)}</span>
           <kbd>{it.key}</kbd>
           {it.badge ? (
             <span className="badge" aria-label={`${it.badge} new`}>
@@ -57,9 +57,10 @@ export function Dock() {
 }
 
 export function MapControls() {
+  const { t } = useLanguage();
   const { game, ui, setUi, cameraRef, flyTo, fitOffice } = useUi();
   useGameTick(game);
-  const cableLabel = `Cables: ${ui.cables === 'auto' ? 'Auto' : ui.cables === 'all' ? 'All' : 'Off'}`;
+  const cableLabel = t('Cables: {mode}', { mode: t(ui.cables === 'auto' ? 'Auto' : ui.cables === 'all' ? 'All' : 'Off') });
   const zoom = (f: number) => {
     const cam = cameraRef.current;
     cam.zoom *= f;
@@ -67,21 +68,21 @@ export function MapControls() {
     game.flag('zoomed');
   };
   return (
-    <div className="mapctl" role="toolbar" aria-label="Map controls">
+    <div className="mapctl" role="toolbar" aria-label={t('Map controls')}>
       <span title="Zoom in (+)">
-        <MapButton aria-label="Zoom in" shape="square" size="medium" svgOnly type="secondary" prefix={<Icon name="zoomIn" size={20} />} onClick={() => zoom(1.25)} />
+        <MapButton aria-label={t('Zoom in')} shape="square" size="medium" svgOnly type="secondary" prefix={<Icon name="zoomIn" size={20} />} onClick={() => zoom(1.25)} />
       </span>
       <span title="Zoom out (−)">
-        <MapButton aria-label="Zoom out" shape="square" size="medium" svgOnly type="secondary" prefix={<Icon name="zoomOut" size={20} />} onClick={() => zoom(0.8)} />
+        <MapButton aria-label={t('Zoom out')} shape="square" size="medium" svgOnly type="secondary" prefix={<Icon name="zoomOut" size={20} />} onClick={() => zoom(0.8)} />
       </span>
       <span title="Fit office (0)">
         <MapButton
           type="secondary"
-          aria-label="Fit office"
+          aria-label={t('Fit office')}
           prefix={<Icon name="target" size={18} />}
           onClick={fitOffice}
         >
-          Fit
+          {t('Fit')}
         </MapButton>
       </span>
       <span title="Jump to the NOC and server room">
@@ -95,13 +96,13 @@ export function MapControls() {
         </MapButton>
       </span>
       <span title="Wi-Fi coverage and channels">
-        <MapButton type={ui.overlay === 'wifi' ? 'primary' : 'secondary'} aria-label="Wi-Fi coverage" aria-pressed={ui.overlay === 'wifi'} prefix={<Icon name="wifi" size={18} />} onClick={() => setUi((u) => ({ ...u, overlay: u.overlay === 'wifi' ? 'none' : 'wifi' }))}>
+        <MapButton type={ui.overlay === 'wifi' ? 'primary' : 'secondary'} aria-label={t('Wi-Fi coverage')} aria-pressed={ui.overlay === 'wifi'} prefix={<Icon name="wifi" size={18} />} onClick={() => setUi((u) => ({ ...u, overlay: u.overlay === 'wifi' ? 'none' : 'wifi' }))}>
           Wi-Fi
         </MapButton>
       </span>
       <span title={game.hasUpgrade('nms') ? 'Device health & uplink utilisation (NMS)' : 'Requires the Network monitoring suite (Shop)'}>
-        <MapButton type={ui.overlay === 'health' ? 'primary' : 'secondary'} disabled={!game.hasUpgrade('nms')} aria-label="Device health" aria-pressed={ui.overlay === 'health'} prefix={<Icon name="layers" size={18} />} onClick={() => setUi((u) => ({ ...u, overlay: u.overlay === 'health' ? 'none' : 'health' }))}>
-          Health
+        <MapButton type={ui.overlay === 'health' ? 'primary' : 'secondary'} disabled={!game.hasUpgrade('nms')} aria-label={t('Device health')} aria-pressed={ui.overlay === 'health'} prefix={<Icon name="layers" size={18} />} onClick={() => setUi((u) => ({ ...u, overlay: u.overlay === 'health' ? 'none' : 'health' }))}>
+          {t('Health')}
         </MapButton>
       </span>
     </div>

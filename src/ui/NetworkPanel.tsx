@@ -24,6 +24,7 @@ function statusOf(game: ReturnType<typeof useUi>['game'], d: Device): { cls: str
 }
 
 function Devices() {
+  const { t } = useLanguage();
   const { game, openDevice, select, flyTo } = useUi();
   const [q, setQ] = useState('');
   const devs = Object.values(game.s.net.devices);
@@ -31,13 +32,13 @@ function Devices() {
   const match = (d: Device) => !ql || d.name.toLowerCase().includes(ql) || (game.ownerOf(d.id)?.name.toLowerCase().includes(ql) ?? false) || (d.ifaces.some((i) => i.ip?.includes(ql)) ?? false) || d.model.toLowerCase().includes(ql);
   return (
     <div className="drawer-body">
-      <input type="search" placeholder="Find by name, user, IP or model…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%' }} aria-label="Find device" autoFocus />
+      <input type="search" placeholder={t('Find by name, user, IP or model…')} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%' }} aria-label={t('Find device')} autoFocus />
       {GROUPS.map((g) => {
         const list = devs.filter((d) => g.kinds.includes(d.kind) && match(d));
         if (!list.length) return null;
         return (
           <section key={g.label}>
-            <div className="section-title">{g.label}</div>
+            <div className="section-title">{t(g.label)}</div>
             <table className="grid">
               <tbody>
                 {list.map((d) => {
@@ -56,17 +57,17 @@ function Devices() {
                       }
                     }}>
                       <td style={{ width: 16 }}>
-                        <span className={`dot ${st.cls}`} title={st.text} />
+                        <span className={`dot ${st.cls}`} title={t(st.text)} />
                       </td>
                       <td>
-                        <b>{d.kind === 'rogue' ? 'Unknown device' : d.name}</b>
+                        <b>{d.kind === 'rogue' ? t('Unknown device') : d.name}</b>
                         <div className="dim" style={{ fontSize: 12.5 }}>
                           {d.model}
                         </div>
                       </td>
                       <td className="mono">{d.kind === 'rogue' ? '' : (ip ?? '')}</td>
                       <td className="dim">{game.ownerOf(d.id)?.name ?? ''}</td>
-                      <td className="dim">{st.text}</td>
+                      <td className="dim">{t(st.text)}</td>
                     </tr>
                   );
                 })}

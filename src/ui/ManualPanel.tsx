@@ -28,7 +28,7 @@ interface ManualSection {
   blocks: ReactNode[];
 }
 
-function readArticle(body: string): ManualSection[] {
+function readArticle(body: string, translate: (text: string) => string): ManualSection[] {
   const lines = body.split('\n');
   const sections: ManualSection[] = [{ title: null, blocks: [] }];
   let out = sections[0].blocks;
@@ -39,12 +39,12 @@ function readArticle(body: string): ManualSection[] {
   const flushList = () => {
     if (list.length) {
       const List = ordered ? 'ol' : 'ul';
-      out.push(<List key={`list${out.length}`}>{list.map((l, i) => <li key={i}>{inline(l, `li${out.length}-${i}`)}</li>)}</List>);
+      out.push(<List key={`list${out.length}`}>{list.map((l, i) => <li key={i}>{inline(translate(l), `li${out.length}-${i}`)}</li>)}</List>);
     }
     list = [];
   };
   const flushPara = () => {
-    if (para.length) out.push(<p key={`p${out.length}`}>{inline(para.join(' '), `p${out.length}`)}</p>);
+    if (para.length) out.push(<p key={`p${out.length}`}>{inline(translate(para.join(' ')), `p${out.length}`)}</p>);
     para = [];
   };
   for (const l of lines) {
@@ -101,8 +101,15 @@ export function ManualPanel() {
   const search = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const current = MANUAL.find((article) => article.id === ui.manualArticle) ?? MANUAL[0];
-  const results = useMemo(() => searchManual(query), [query]);
-  const sections = useMemo(() => readArticle(current.body), [current]);
+  const results = useMemo(() => {
+    const words = query.trim().toLocaleLowerCase().split(/\s+/);
+    const ranked = searchManual(query);
+    if (!query.trim()) return ranked;
+    const local = MANUAL.filter((article) => words.every((word) =>
+      (t(article.title) + ' ' + t(sectionNames[article.section])).toLocaleLowerCase().includes(word)));
+    return [...new Set([...local, ...ranked])];
+  }, [query, t]);
+  const sections = useMemo(() => readArticle(current.body, t), [current, t]);
   const groups = [...new Set(results.map((article) => article.section))];
   const filtering = Boolean(query.trim());
 
@@ -119,7 +126,7 @@ export function ManualPanel() {
     const label = t(pinned ? 'Show pinned reference' : section ? 'Pin section' : 'Pin topic');
     return (
       <button type="button" className={'manual-btn ' + (section ? 'manual-btn-subtle' : 'manual-btn-primary')}
-        aria-label={section ? label + ': ' + section : undefined}
+        aria-label={section ? label + ': ' + t(section) : undefined}
         onClick={() => setUi((state) => ({ ...state, drawer: null, manualPin: { article: current.id, section, collapsed: false } }))}>
         <Icon name={pinned ? 'check' : 'pin'} size={16} />
         {label}
@@ -150,7 +157,7 @@ export function ManualPanel() {
               {(group ? results.filter((article) => article.section === group) : results).map((article) => (
                 <button key={article.id} type="button" className="manual-topic" onClick={() => selectArticle(article.id)}
                   aria-current={article.id === current.id ? 'true' : undefined}>
-                  {article.title}
+                  {t(article.title)}
                   {ui.manualPin?.article === article.id && <Icon name="pin" size={15} title={t('Pinned reference')} />}
                 </button>
               ))}
@@ -158,18 +165,18 @@ export function ManualPanel() {
           ))}
         </div>
       </nav>
-      <article key={current.id} className="manual-reader manual-article" tabIndex={0} aria-label={current.title}>
+      <article key={current.id} className="manual-reader manual-article" tabIndex={0} aria-label={t(current.title)}>
         <header className="manual-heading">
           <div>
             <div className="manual-kicker">{t(sectionNames[current.section])}</div>
-            <h2 ref={heading} tabIndex={-1}>{current.title}</h2>
+            <h2 ref={heading} tabIndex={-1}>{t(current.title)}</h2>
           </div>
           {pinButton(null)}
         </header>
         <div className="manual-copy">
           {sections.map(({ title, blocks }) => (
             <section className={title ? 'manual-section' : undefined} key={title ?? 'intro'}>
-              {title && <div className="manual-section-head"><h3>{title}</h3>{pinButton(title)}</div>}
+              {title && <div className="manual-section-head"><h3>{t(title)}</h3>{pinButton(title)}</div>}
               {blocks}
             </section>
           ))}
@@ -185,7 +192,7 @@ export function PinnedManual() {
   const pin = ui.manualPin;
   const reader = useRef<HTMLDivElement>(null);
   const article = MANUAL.find((entry) => entry.id === pin?.article);
-  const sections = useMemo(() => article ? readArticle(article.body) : [], [article]);
+  const sections = useMemo(() => article ? readArticle(article.body, t) : [], [article, t]);
   const subsection = sections.find(({ title }) => title && title === pin?.section);
 
   useEffect(() => {
@@ -201,7 +208,7 @@ export function PinnedManual() {
       <header className="manual-pin-head">
         <div className="manual-pin-label">
           <span className="manual-kicker"><Icon name="pin" size={15} />{t('Pinned reference')}</span>
-          <h2 title={subsection?.title ?? article.title}>{subsection?.title ?? article.title}</h2>
+          <h2 title={t(subsection?.title ?? article.title)}>{t(subsection?.title ?? article.title)}</h2>
         </div>
         <div className="manual-pin-actions">
           <button type="button" className="manual-btn manual-btn-icon" title={t('Open topic in manual')} aria-label={t('Open topic in manual')} onClick={() => openManual(article.id)}>
@@ -221,9 +228,9 @@ export function PinnedManual() {
           </button>
         </div>
       </header>
-      {!pin.collapsed && <div className="manual-pin-copy manual-article" ref={reader} tabIndex={0} aria-label={subsection?.title ?? article.title}>
+      {!pin.collapsed && <div className="manual-pin-copy manual-article" ref={reader} tabIndex={0} aria-label={t(subsection?.title ?? article.title)}>
         {subsection ? subsection.blocks : sections.map(({ title, blocks }) => (
-          <section key={title ?? 'intro'}>{title && <h3>{title}</h3>}{blocks}</section>
+          <section key={title ?? 'intro'}>{title && <h3>{t(title)}</h3>}{blocks}</section>
         ))}
       </div>}
     </aside>

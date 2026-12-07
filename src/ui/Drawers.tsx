@@ -34,7 +34,7 @@ export function Drawer() {
       <div className="drawer-head">
         <h2>{t(titles[ui.drawer])}</h2>
         <span className="grow" />
-        <button className="btn small ghost" onClick={() => setDrawer(null)} aria-label="Close panel">
+        <button className="btn small ghost" onClick={() => setDrawer(null)} aria-label={t('Close panel')}>
           <Icon name="close" size={18} />
         </button>
       </div>
@@ -539,7 +539,7 @@ function Settings() {
             }}>
               <Icon name="archive" size={16} /> {t('Open save folder')}
             </button>
-            {saved && <span className="muted">{saved}</span>}
+            {saved && <span className="muted">{t(saved)}</span>}
           </div>
         </>
       ) : (
@@ -552,7 +552,7 @@ function Settings() {
       </div>
       <label className="field">
         {t('Seed (optional)')}
-        <input type="text" className="mono" value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} placeholder="random" />
+        <input type="text" className="mono" value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} placeholder={t('Random')} />
       </label>
       <label className="row">
         <input type="checkbox" checked={repro} onChange={(e) => setRepro(e.target.checked)} /> {t('Reproducible mode')}
@@ -592,7 +592,7 @@ function Settings() {
           </ConfirmButton>
         )}
       </div>
-      {gameMenuError && <p className="tone-warn" role="alert">{gameMenuError}</p>}
+      {gameMenuError && <p className="tone-warn" role="alert">{t(gameMenuError)}</p>}
     </div>
   );
 }

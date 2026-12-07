@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { XpBar } from '@/components/ui/8bit-xp-bar';
 import { money } from '../core/money';
 import { AUTOSAVE_MS, desktop } from '../core/platform';
-import { daylight, fmtClock, fmtDay, isWeekend, minuteOfDay } from '../core/time';
+import { campaignDate, daylight, dayIndex, fmtClock, isWeekend, minuteOfDay } from '../core/time';
 import { prodLevel, rankProgress, SPEEDS } from '../sim/game';
 import { useGameTick, useUi } from './ctx';
 import { useLanguage } from './Language';
@@ -18,7 +18,7 @@ const TONE_FILL: Record<string, string> = {
 const LEVEL_UP_MS = 6000;
 
 export function TopBar() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { game, setDrawer, showIncident } = useUi();
   useGameTick(game);
   const s = game.s;
@@ -61,7 +61,7 @@ export function TopBar() {
       <button className="stat btn ghost" style={{ alignItems: 'flex-start', padding: '2px 6px', textTransform: 'none' }} onClick={() => setDrawer('manager')} title="Your manager's confidence in you. If it reaches 0 you are fired.">
         <small>{t('Manager')}</small>
         <b className={sat >= 50 ? 'tone-good' : sat >= 30 ? 'tone-warn' : 'tone-crit'}>
-          {Math.round(sat)} {satLabel.toUpperCase()}
+          {Math.round(sat)} {t(satLabel).toLocaleUpperCase(language)}
         </b>
       </button>
       {sec.length > 0 && (
@@ -70,17 +70,17 @@ export function TopBar() {
         </button>
       )}
       <div className="clock">
-        <Icon name={night ? 'moon' : 'sun'} size={22} style={{ color: night ? '#c7d2fe' : 'var(--gold)' }} title={night ? 'Night' : 'Day'} />
+        <Icon name={night ? 'moon' : 'sun'} size={22} style={{ color: night ? '#c7d2fe' : 'var(--gold)' }} title={t(night ? 'Night' : 'Day')} />
         <div className="stat">
-          <small>{fmtDay(s.t)}</small>
+          <small>{t('Day {day}', { day: dayIndex(s.t) + 1 })} · {new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(campaignDate(s.t))}</small>
           <span className="clock-time" aria-live="off">
             {fmtClock(s.t)}
           </span>
         </div>
-        <div className="speed-group" role="group" aria-label="Simulation speed">
+        <div className="speed-group" role="group" aria-label={t('Simulation speed')}>
           {SPEEDS.map((sp, i) => (
-            <button key={sp} className={`btn ${s.speed === i ? 'active' : ''}`} onClick={() => game.setSpeed(i)} aria-pressed={s.speed === i} title={i === 0 ? 'Pause (Space)' : `${sp}× speed (key ${i})`}>
-              {i === 0 ? <Icon name="pause" size={16} title="Pause" /> : `${sp}x`}
+            <button key={sp} className={`btn ${s.speed === i ? 'active' : ''}`} onClick={() => game.setSpeed(i)} aria-pressed={s.speed === i} title={i === 0 ? t('Pause (Space)') : `${sp}× speed (key ${i})`}>
+              {i === 0 ? <Icon name="pause" size={16} title={t('Pause')} /> : `${sp}x`}
             </button>
           ))}
         </div>

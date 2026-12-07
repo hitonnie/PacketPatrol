@@ -19,7 +19,7 @@ const FEATURES = [
 const practiceScenarios = desktop ? ADVANCED_SCENARIOS : DEMO_SCENARIOS;
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [saved] = useState(() => Game.load());
   const [requestedPractice] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('scenario');
@@ -63,28 +63,28 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
   };
 
   const items: MainMenuItem[] = [
-    ...(saved ? [{ id: 'continue', label: t('Continue').toUpperCase(), variant: 'xp' as const, action: () => onStart(saved), hint: `Resume ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` }] : []),
+    ...(saved ? [{ id: 'continue', label: t('Continue').toLocaleUpperCase(language), variant: 'xp' as const, action: () => onStart(saved), hint: `Resume ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` }] : []),
     {
       id: 'new',
-      label: t(confirmNew ? 'Overwrite save?' : practiceId ? 'Start practice' : 'New game').toUpperCase(),
+      label: t(confirmNew ? 'Overwrite save?' : practiceId ? 'Start practice' : 'New game').toLocaleUpperCase(language),
       variant: confirmNew ? 'destructive' : saved ? 'default' : 'xp',
       action: () => (saved && !confirmNew ? setConfirmNew(true) : start()),
       hint: saved ? 'Starts over and replaces your saved game (click twice)' : 'Start your first shift',
     },
-    { id: 'tutorial', label: `${t('Tutorial')}: ${t(tutorial ? 'On' : 'Off')}`.toUpperCase(), variant: 'secondary', action: () => setTutorial((t) => !t), hint: 'A guided first incident — recommended for your first game' },
+    { id: 'tutorial', label: `${t('Tutorial')}: ${t(tutorial ? 'On' : 'Off')}`.toLocaleUpperCase(language), variant: 'secondary', action: () => setTutorial((t) => !t), hint: 'A guided first incident — recommended for your first game' },
     {
       id: 'hints',
-      label: `${t('Hints')}: ${t(hintMode === 'earned' ? 'Earned' : 'Free')}`.toUpperCase(),
+      label: `${t('Hints')}: ${t(hintMode === 'earned' ? 'Earned' : 'Free')}`.toLocaleUpperCase(language),
       variant: 'secondary',
       action: () => setHintMode((m) => (m === 'earned' ? 'free' : 'earned')),
       hint: 'Earned: hints cost tokens you win with fast fixes. Free: unlimited hints, lower scores.',
     },
-    { id: 'options', label: t('Options').toUpperCase(), variant: options ? 'default' : 'secondary', action: () => setOptions((o) => !o), hint: 'Seed and reproducible mode' },
-    { id: 'practice', label: t('Practice Incidents').toUpperCase(), variant: showPractice ? 'default' : 'secondary', action: () => {
+    { id: 'options', label: t('Options').toLocaleUpperCase(language), variant: options ? 'default' : 'secondary', action: () => setOptions((o) => !o), hint: 'Seed and reproducible mode' },
+    { id: 'practice', label: t('Practice Incidents').toLocaleUpperCase(language), variant: showPractice ? 'default' : 'secondary', action: () => {
       if (showPractice) setPracticeId('');
       setShowPractice(!showPractice);
     }, hint: 'Choose a CCNA incident to open at the start of your next game' },
-    ...(desktop ? [{ id: 'quit', label: t('Quit').toUpperCase(), variant: 'outline' as const, action: () => window.close(), hint: 'Close Packet Patrol (your game is saved)' }] : []),
+    ...(desktop ? [{ id: 'quit', label: t('Quit').toLocaleUpperCase(language), variant: 'outline' as const, action: () => window.close(), hint: 'Close Packet Patrol (your game is saved)' }] : []),
   ];
 
   return (
@@ -96,11 +96,11 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
             <span className="retro text-[10px] leading-loose text-muted-foreground">
               BRIGHTLOOP SOFTWARE
               <br />
-              IT DEPARTMENT
+              {t('IT department').toLocaleUpperCase(language)}
             </span>
           </div>
           <h1 className="retro m-0 text-[clamp(1.5rem,7vw,3rem)] leading-tight text-xp [text-shadow:5px_5px_0_#000]">PACKET PATROL</h1>
-          <div className="retro mt-4 text-sm leading-relaxed text-primary [text-shadow:3px_3px_0_#000]">{t('Office Network Engineer').toUpperCase()}</div>
+          <div className="retro start-subtitle mt-4 text-sm leading-relaxed text-primary [text-shadow:3px_3px_0_#000]">{t('Office Network Engineer').toLocaleUpperCase(language)}</div>
           <p className="mt-6 text-[17px] leading-relaxed text-muted-foreground">
             {t('Run the network of a busy software company. Investigate outages, repair devices, and get the office back online.')}
           </p>
@@ -117,12 +117,12 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
         </section>
 
         <div ref={menuRef} className="start-menu flex min-w-0 justify-center">
-          <MainMenu className="w-full max-w-[460px]" items={items} title={t('Main Menu')} description={saved ? `SAVE: ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` : 'NEW HIRE · DAY 1'}>
+          <MainMenu className="w-full max-w-[460px]" items={items} title={t('Main Menu')} description={saved ? `SAVE: ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` : t('New hire · Day 1').toLocaleUpperCase(language)}>
             <LanguagePicker className="mt-5" />
             {startError && <p className="tone-warn" role="alert">{startError}</p>}
             {saved && (
               <p className="retro mt-6 text-center text-[9px] leading-loose text-muted-foreground">
-                {rankFor(saved.s.score).toUpperCase()}
+                {rankFor(saved.s.score).toLocaleUpperCase(language)}
                 <br />
                 SCORE {saved.s.score.toLocaleString()} · {money(saved.s.budget)} · {saved.s.stats.resolved} FIXED
               </p>

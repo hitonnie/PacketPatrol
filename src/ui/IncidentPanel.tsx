@@ -7,8 +7,16 @@ import { useGameTick, useUi } from './ctx';
 import { useLanguage } from './Language';
 import { Icon } from './icons';
 
+const practiceReports: Record<string, { title: string; symptom: string }> = {
+  'port-shutdown': { title: 'No network at one desk', symptom: 'My computer lost its network connection. Other desks still work.' },
+  'cable-unplugged': { title: 'No network at one desk', symptom: 'My computer says there is no network connection. The cleaners were near my desk this morning.' },
+  'wrong-access-vlan': { title: 'Network access lost after desk move', symptom: 'I moved desks and now I cannot reach the network resources I normally use.' },
+  'dhcp-wrong-gateway': { title: 'Some computers cannot reach other networks', symptom: 'Some computers reach local devices but cannot access other networks.' },
+  'dns-service-down': { title: 'Websites fail to load by name', symptom: 'The website names will not load, but the servers still respond by IP address.' },
+};
+
 function IncidentCard({ inc }: { inc: Incident }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { game, ui, setUi, openManual, flyTo, openDevice, select } = useUi();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const expanded = ui.expandedIncident === inc.id;
@@ -18,6 +26,7 @@ function IncidentCard({ inc }: { inc: Incident }) {
   const frac = Math.min(1, slaUsed / sla);
   const hints = game.hintsFor(inc);
   const fixed = inc.fixedSince !== null;
+  const report = language === 'en' ? undefined : practiceReports[inc.scenario];
   const affectedNames = inc.affectedDevs.map((d) => game.ownerOf(d)?.name ?? game.dev(d)?.name).filter(Boolean) as string[];
   const userDevs = inc.affectedDevs.filter((d) => ['pc', 'laptop'].includes(game.dev(d)?.kind ?? ''));
   const deskTarget = inc.area.includes('desk') && inc.affectedDevs.length === 1 ? game.dev(inc.affectedDevs[0]) : null;
@@ -39,12 +48,12 @@ function IncidentCard({ inc }: { inc: Incident }) {
         {inc.security ? <Icon name="warning" size={24} style={{ color: 'var(--sec)', flex: 'none' }} title="Security threat" /> : <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={20} style={{ flex: 'none', marginTop: 2 }} />}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="row wrap" style={{ gap: 5, marginBottom: 3 }}>
-            <span className={`chip sev-${inc.severity}`}>{SEV_LABEL[inc.severity]}</span>
+            <span className={`chip sev-${inc.severity}`}>{t(SEV_LABEL[inc.severity])}</span>
             {inc.security && <span className="chip sec">⚠ SECURITY</span>}
             {fixed && <span className="chip fixed">✓ looks fixed — verify</span>}
             <span className="dim" style={{ fontSize: 12.5 }}>{inc.id}</span>
           </div>
-          <div className="inc-title">{inc.title}</div>
+          <div className="inc-title">{report ? t(report.title) : inc.title}</div>
           <div className="inc-meta">
             <span>
               <Icon name="target" size={14} /> {inc.area}
@@ -60,10 +69,10 @@ function IncidentCard({ inc }: { inc: Incident }) {
       </div>
       {expanded && (
         <div className="inc-body">
-          <p>{inc.symptom}</p>
+          <p>{report ? t(report.symptom) : inc.symptom}</p>
           {affectedNames.length > 0 && affectedNames.length <= 8 && (
             <p className="muted" style={{ fontSize: 14 }}>
-              Reported by / affecting: {affectedNames.join(', ')}
+              {t('Reported by / affecting: {names}', { names: affectedNames.join(', ') })}
             </p>
           )}
           <div className="section-title" style={{ marginTop: 6 }}>
@@ -76,7 +85,7 @@ function IncidentCard({ inc }: { inc: Incident }) {
                   {c.done && <Icon name="check" size={14} />}
                 </span>
                 <span>
-                  {c.text}
+                  {t(c.text)}
                   <span className="sr-only">{c.done ? ' (done)' : ' (not done)'}</span>
                 </span>
               </li>
@@ -126,7 +135,7 @@ function IncidentCard({ inc }: { inc: Incident }) {
             </span>
             {game.manualRefs(inc).map((m) => (
               <button key={m} className="linkish" style={{ fontSize: 14 }} onClick={() => openManual(m)}>
-                {MANUAL.find((a) => a.id === m)?.title ?? m}
+                {t(MANUAL.find((a) => a.id === m)?.title ?? m)}
               </button>
             ))}
           </div>

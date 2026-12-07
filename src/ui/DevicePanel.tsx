@@ -886,7 +886,7 @@ export function DeviceWindow({ w, bounds, workspace }: { w: DevWindow; bounds: W
     return (
       <div className="window" style={style}>
         <div className="win-title">
-          <h3>Device removed</h3>
+          <h3>{translate('Device removed')}</h3>
           <span className="grow" />
           <button className="btn small ghost" onClick={() => closeWindow(w.id)} aria-label="Close">
             <Icon name="close" size={16} />
@@ -939,7 +939,7 @@ export function DeviceWindow({ w, bounds, workspace }: { w: DevWindow; bounds: W
     >
       <div className="win-title" onPointerDown={(e) => onDown(e, false)} onPointerMove={onMove} onLostPointerCapture={endGesture}>
         <Icon name={KIND_ICON[d.kind] ?? 'info'} size={20} style={{ color: d.kind === 'rogue' ? '#ffd166' : '#ffffff' }} />
-        <h3 title={d.name}>{d.kind === 'rogue' ? 'Unknown device' : d.name}</h3>
+        <h3 title={d.name}>{d.kind === 'rogue' ? translate('Unknown device') : d.name}</h3>
         <span className="dim win-kind">
           {KIND_LABEL[d.kind]}
         </span>
@@ -947,7 +947,7 @@ export function DeviceWindow({ w, bounds, workspace }: { w: DevWindow; bounds: W
         <span className="status-pill">
           <StatusChip d={d} />
         </span>
-        <button className="btn small ghost" onClick={() => closeWindow(w.id)} aria-label="Close window">
+        <button className="btn small ghost" onClick={() => closeWindow(w.id)} aria-label={translate('Close window')}>
           <Icon name="close" size={16} />
         </button>
       </div>

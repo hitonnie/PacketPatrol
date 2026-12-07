@@ -545,9 +545,9 @@ label.field {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 3px;
   width: 76px;
-  padding: 10px 2px 9px;
+  padding: 7px 4px 6px;
   border: none;
   background: var(--panel);
   color: var(--text);
@@ -558,6 +558,16 @@ label.field {
   --pb: var(--px-light);
   --pw: 3px;
   box-shadow: var(--px-ring), 6px 6px 0 0 rgb(0 0 0 / 0.5);
+}
+.dock-btn .lbl {
+  display: grid;
+  place-content: center;
+  min-height: 2.4em;
+  max-width: 100%;
+  font: 800 11px/1.2 var(--font);
+  text-align: center;
+  text-transform: none;
+  overflow-wrap: anywhere;
 }
 .dock-btn:hover {
   background: var(--panel-3);
@@ -636,6 +646,26 @@ label.field {
   font-weight: 400;
   text-transform: uppercase;
   color: var(--text);
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.drawer-head button { flex: none; }
+.drawer-body .btn,
+.inc-body .btn,
+.coach .btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html:not([lang='en']) :is(.drawer-head h2, .inc-head, .app .btn, .app .tab, .app .chip, .app .section-title, .app .stat small, .app .stat b, .app .coach h3, .app .modal h2, .start-menu [data-menu-item], .start-menu [data-slot='card-title'], .start-menu [data-slot='card-description'], .start-subtitle) {
+  font-family: var(--font);
+  font-weight: 800;
+  text-transform: none;
+}
+html:not([lang='en']) :is(.app .btn, .app .tab, .app .chip, .app .section-title, .inc-head) {
+  font-size: 13px;
 }
 .drawer-body {
   flex: 1;
@@ -1277,6 +1307,11 @@ table.grid tr.sel td {
   margin: 8px 0;
   line-height: 1.5;
   font-size: 15.5px;
+}
+.tutorial-commands {
+  margin: 8px 0;
+  overflow-x: auto;
+  font: 14px/1.5 var(--mono);
 }
 .coach .progress {
   font-family: var(--pixel);

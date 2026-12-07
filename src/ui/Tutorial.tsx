@@ -4,10 +4,13 @@ import { shortIf } from '../net/model';
 import type { Game } from '../sim/game';
 import { useGameTick, useUi } from './ctx';
 import { Icon } from './icons';
+import { useLanguage } from './Language';
 
 interface Step {
   title: string;
-  body: string | ((g: Game) => string);
+  body: string;
+  values?: (g: Game) => Record<string, string>;
+  commands?: (g: Game) => string;
   done?: (g: Game) => boolean;
   onEnter?: (g: Game) => void;
   button?: string;
@@ -50,7 +53,8 @@ export const STEPS: Step[] = [
   },
   {
     title: "Go to the user's PC",
-    body: (g) => `Click 'Go to desk' on the incident card, or open ${g.dev(practicePc(g)).name} from the Network panel.`,
+    body: 'Select {goToDesk} on the incident card, or open {pc} from the Network panel.',
+    values: (g) => ({ pc: g.dev(practicePc(g)).name }),
     done: (g) => f(g, `opened-${practicePc(g)}`),
   },
   {
@@ -60,7 +64,8 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Follow the cable',
-    body: (g) => `A disconnected adapter points to a link problem. Open the switch from the PC's Cabling table. Check port ${practicePort(g)} on ${g.dev(practiceSwitch(g)).name}.`,
+    body: 'A disconnected adapter points to a link problem. Open the switch from the PC cable list. Check port {port} on {device}.',
+    values: (g) => ({ port: practicePort(g), device: g.dev(practiceSwitch(g)).name }),
     done: (g) => f(g, `opened-${practiceSwitch(g)}`),
   },
   {
@@ -70,7 +75,9 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Fix the root cause',
-    body: (g) => `${practicePort(g)} is administratively down. Bring the port up.\n  configure terminal\n  interface ${practicePort(g)}\n  no shutdown\n  end`,
+    body: '{port} is administratively down. Bring the port up.',
+    values: (g) => ({ port: practicePort(g) }),
+    commands: (g) => `configure terminal\ninterface ${practicePort(g)}\nno shutdown\nend`,
     done: (g) => f(g, 'incident-fixed'),
   },
   {
@@ -92,6 +99,7 @@ export const STEPS: Step[] = [
 ];
 
 export function Tutorial() {
+  const { t: translate } = useLanguage();
   const { game } = useUi();
   const [collapsed, setCollapsed] = useState(false);
   useGameTick(game);
@@ -124,30 +132,31 @@ export function Tutorial() {
     }
   };
   return (
-    <div className="coach" role="dialog" aria-live="polite" aria-label="Tutorial">
+    <div className="coach" role="dialog" aria-live="polite" aria-label={translate('Tutorial')}>
       <div className="row coach-head">
         <Icon name="help" size={20} style={{ color: 'var(--accent)' }} />
-        <h3 className="grow">{step.title}</h3>
+        <h3 className="grow">{translate(step.title)}</h3>
         <span className="progress">
           {t.step + 1}/{STEPS.length}
         </span>
-        <button className="btn small ghost" onClick={() => setCollapsed((current) => !current)} aria-expanded={!collapsed} aria-controls="tutorial-step" aria-label={collapsed ? 'Expand tutorial' : 'Collapse tutorial'}>
+        <button className="btn small ghost" onClick={() => setCollapsed((current) => !current)} aria-expanded={!collapsed} aria-controls="tutorial-step" aria-label={translate(collapsed ? 'Expand tutorial' : 'Collapse tutorial')}>
           <Icon name={collapsed ? 'chevronRight' : 'chevronDown'} size={16} />
         </button>
       </div>
       <div id="tutorial-step" hidden={collapsed}>
-        <p style={{ whiteSpace: 'pre-wrap' }}>{typeof step.body === 'function' ? step.body(game) : step.body}</p>
+        <p>{translate(step.body, { goToDesk: translate('Go to desk'), ...step.values?.(game) })}</p>
+        {step.commands && <pre className="tutorial-commands"><code>{step.commands(game)}</code></pre>}
         <div className="row wrap">
           <button className="btn small ghost" onClick={finish}>
-            Skip tutorial
+            {translate('Skip tutorial')}
           </button>
           <span className="grow" />
           {step.button && (
             <button className="btn small primary" onClick={next}>
-              {step.button}
+              {translate(step.button)}
             </button>
           )}
-          {!step.button && <span className="dim" style={{ fontSize: 14 }}>Do it to continue…</span>}
+          {!step.button && <span className="dim" style={{ fontSize: 14 }}>{translate('Complete this step to continue.')}</span>}
         </div>
       </div>
     </div>

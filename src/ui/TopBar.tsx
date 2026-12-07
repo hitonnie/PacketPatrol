@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { XpBar } from '@/components/ui/8bit-xp-bar';
 import { money } from '../core/money';
 import { AUTOSAVE_MS, desktop } from '../core/platform';
@@ -35,64 +35,100 @@ export function TopBar() {
   const satLabel = sat >= 75 ? 'Confident' : sat >= 50 ? 'Satisfied' : sat >= 30 ? 'Concerned' : 'Unhappy';
   const rank = rankProgress(s.score);
   const levelUp = useLevelUp(rank.level);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const statusId = useId();
+  const statusRef = useRef<HTMLDivElement>(null);
+  const statusButton = useRef<HTMLButtonElement>(null);
+  const changeSpeed = (speed: number) => {
+    game.setSpeed(speed);
+    game.notify();
+  };
+
+  useEffect(() => {
+    if (!statusOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!statusRef.current?.contains(target) && !statusButton.current?.contains(target)) setStatusOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [statusOpen]);
   return (
-    <header className="topbar" role="banner">
-      <div className="prod" title={`Company productivity: how much work employees can get done right now (${lvl.label}). Network problems drag it down.`}>
-        <XpBar
-          variant="retro"
-          value={p}
-          label={t('Productivity').toUpperCase()}
-          valueLabel={
-            <span className={`tone-${lvl.tone}`}>
-              {Math.round(p)}% {trend < -3 ? '▼' : trend > 3 ? '▲' : ''}
-            </span>
-          }
-          fill={TONE_FILL[lvl.tone]}
-          aria-label={`Company productivity ${Math.round(p)}%, ${lvl.label}`}
-        />
-      </div>
-      <div className="xp-stat" title={`Rank: ${rank.name}. ${rank.next !== null ? `${(rank.next - s.score).toLocaleString()} more points to the next rank.` : 'Top rank reached.'} Fast, verified fixes without hints score best.`}>
-        <XpBar value={levelUp ? 100 : rank.pct} label={`LV${rank.level} ${rank.short}`} valueLabel={rank.next !== null ? `${s.score.toLocaleString()}/${rank.next.toLocaleString()}` : `${s.score.toLocaleString()} MAX`} levelUp={levelUp} aria-label={`Rank ${rank.name}, score ${s.score}`} />
-      </div>
-      <div className="stat" title="IT budget in sigils (§) for purchases. Topped up every evening based on how the day went.">
-        <small>{t('Budget')}</small>
-        <b style={{ color: s.budget < 500 ? 'var(--crit)' : 'var(--gold)' }}>{money(s.budget)}</b>
-      </div>
-      <button className="stat btn ghost" style={{ alignItems: 'flex-start', padding: '2px 6px', textTransform: 'none' }} onClick={() => setDrawer('manager')} title="Your manager's confidence in you. If it reaches 0 you are fired.">
-        <small>{t('Manager')}</small>
-        <b className={sat >= 50 ? 'tone-good' : sat >= 30 ? 'tone-warn' : 'tone-crit'}>
-          {Math.round(sat)} {t(satLabel).toLocaleUpperCase(language)}
-        </b>
-      </button>
-      {sec.length > 0 && (
-        <button className="sec-banner" onClick={() => showIncident(sec[0].id)} aria-label={`${sec.length} active security threat${sec.length > 1 ? 's' : ''}`}>
-          <Icon name="shield" size={18} /> SECURITY THREAT ({sec.length})
-        </button>
-      )}
-      <div className="clock">
-        <Icon name={night ? 'moon' : 'sun'} size={22} style={{ color: night ? '#c7d2fe' : 'var(--gold)' }} title={t(night ? 'Night' : 'Day')} />
-        <div className="stat">
-          <small>{t('Day {day}', { day: dayIndex(s.t) + 1 })} · {new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(campaignDate(s.t))}</small>
-          <span className="clock-time" aria-live="off">
-            {fmtClock(s.t)}
-          </span>
+    <header className="topbar" role="banner" onKeyDown={(event) => {
+      if (event.key === 'Escape' && statusOpen && statusButton.current?.offsetWidth) {
+        event.preventDefault();
+        event.stopPropagation();
+        setStatusOpen(false);
+        statusButton.current.focus();
+      }
+    }}>
+      <div className="topbar-controls">
+        <div className="clock">
+          <Icon name={night ? 'moon' : 'sun'} size={22} style={{ color: night ? '#c7d2fe' : 'var(--gold)' }} title={t(night ? 'Night' : 'Day')} />
+          <div className="stat">
+            <small>{t('Day {day}', { day: dayIndex(s.t) + 1 })}<span className="clock-weekday"> · {new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(campaignDate(s.t))}</span></small>
+            <span className="clock-time" aria-live="off">{fmtClock(s.t)}</span>
+          </div>
         </div>
         <div className="speed-group" role="group" aria-label={t('Simulation speed')}>
           {SPEEDS.map((sp, i) => (
-            <button key={sp} className={`btn ${s.speed === i ? 'active' : ''}`} onClick={() => game.setSpeed(i)} aria-pressed={s.speed === i} title={i === 0 ? t('Pause (Space)') : `${sp}× speed (key ${i})`}>
+            <button key={sp} className={`btn ${s.speed === i ? 'active' : ''}`} onClick={() => changeSpeed(i)} aria-pressed={s.speed === i} title={i === 0 ? t('Pause (Space)') : `${sp}x (${i})`}>
               {i === 0 ? <Icon name="pause" size={16} title={t('Pause')} /> : `${sp}x`}
             </button>
           ))}
         </div>
+        <select className="speed-select" aria-label={t('Simulation speed')} value={s.speed}
+          onChange={(event) => changeSpeed(Number(event.target.value))}>
+          {SPEEDS.map((speed, i) => <option key={speed} value={i}>{i === 0 ? t('Pause') : `${speed}x`}</option>)}
+        </select>
+        <div className="topbar-actions">
+          {sec.length > 0 && (
+            <button className="sec-banner" onClick={() => showIncident(sec[0].id)} title={t('Security alerts ({count})', { count: sec.length })} aria-label={t('Security alerts ({count})', { count: sec.length })}>
+              <Icon name="shield" size={17} /><span>{sec.length}</span>
+            </button>
+          )}
+          <button ref={statusButton} className="btn ghost shift-status-toggle" aria-label={t('Shift status')} aria-expanded={statusOpen} aria-controls={statusId} title={t('Shift status')} onClick={() => setStatusOpen((open) => !open)}>
+            <Icon name="list" size={19} />
+          </button>
+          <button className="btn ghost topbar-settings" onClick={() => { setStatusOpen(false); setDrawer('settings'); }} aria-label={t('Settings & game')} title={t('Settings & game')}>
+            <Icon name="settings" size={19} />
+          </button>
+        </div>
+      </div>
+      <div ref={statusRef} id={statusId} className="topbar-status" role="region" aria-label={t('Shift status')} data-open={statusOpen}>
+        <div className="prod" title={`Company productivity: how much work employees can get done right now (${lvl.label}). Network problems drag it down.`}>
+          <XpBar
+            variant="retro"
+            value={p}
+            label={t('Productivity').toLocaleUpperCase(language)}
+            valueLabel={
+              <span className={`tone-${lvl.tone}`}>
+                {Math.round(p)}% {trend < -3 ? '▼' : trend > 3 ? '▲' : ''}
+              </span>
+            }
+            fill={TONE_FILL[lvl.tone]}
+            aria-label={`Company productivity ${Math.round(p)}%, ${lvl.label}`}
+          />
+        </div>
+        <div className="xp-stat" title={`Rank: ${rank.name}. ${rank.next !== null ? `${(rank.next - s.score).toLocaleString()} more points to the next rank.` : 'Top rank reached.'} Fast, verified fixes without hints score best.`}>
+          <XpBar value={levelUp ? 100 : rank.pct} label={`LV${rank.level} ${rank.short}`} valueLabel={rank.next !== null ? `${s.score.toLocaleString()}/${rank.next.toLocaleString()}` : `${s.score.toLocaleString()} MAX`} levelUp={levelUp} aria-label={`Rank ${rank.name}, score ${s.score}`} />
+        </div>
+        <div className="stat topbar-budget" title="IT budget in sigils (§) for purchases. Topped up every evening based on how the day went.">
+          <small>{t('Budget')}</small>
+          <b style={{ color: s.budget < 500 ? 'var(--crit)' : 'var(--gold)' }}>{money(s.budget)}</b>
+        </div>
+        <button className="stat btn ghost topbar-manager" onClick={() => { setStatusOpen(false); setDrawer('manager'); }} title="Your manager's confidence in you. If it reaches 0 you are fired.">
+          <small>{t('Manager')}</small>
+          <b className={sat >= 50 ? 'tone-good' : sat >= 30 ? 'tone-warn' : 'tone-crit'}>
+            {Math.round(sat)} {t(satLabel).toLocaleUpperCase(language)}
+          </b>
+        </button>
         {canSkip && (
-          <button className="btn primary" onClick={() => game.skipToMorning()} title="Fast-forward to the next working morning">
-            <Icon name="skip" size={16} /> {t('Skip to morning')}
+          <button className="btn primary topbar-skip" onClick={() => { game.skipToMorning(); setStatusOpen(false); }} title={t('Skip to morning')} aria-label={t('Skip to morning')}>
+            <Icon name="skip" size={16} /> <span>{t('Skip to morning')}</span>
           </button>
         )}
         {desktop && <AutosaveBadge />}
-        <button className="btn ghost" onClick={() => setDrawer('settings')} aria-label={t('Settings & game')} title={t('Settings & game')}>
-          <Icon name="settings" />
-        </button>
       </div>
     </header>
   );

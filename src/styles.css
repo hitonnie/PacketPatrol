@@ -377,46 +377,95 @@ label.field {
 
 /* ------------------------------------------------------------------ top bar */
 .topbar {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 22px;
-  padding: 10px 18px 12px;
+  gap: 20px;
+  min-width: 0;
+  padding: 9px 16px;
   background: var(--panel);
   border-bottom: 4px solid var(--px-light);
   box-shadow: 0 4px 0 0 rgb(0 0 0 / 0.55);
   color: var(--text);
   z-index: 20;
-  flex-wrap: wrap;
 }
-.prod {
+.topbar-controls,
+.topbar-actions {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 280px;
+  min-width: 0;
 }
-.xp-stat {
-  width: 280px;
+.topbar-actions {
+  margin-inline-start: auto;
+  gap: 5px;
 }
-.prod-bar {
-  position: relative;
-  width: 190px;
-  height: 18px;
-  margin: 3px;
-  background: #3f3f48;
-  --pb: var(--border-strong);
-  --pw: 3px;
-  box-shadow: var(--px-ring);
-  overflow: hidden;
+.topbar-controls .btn.ghost,
+.topbar-controls .sec-banner {
+  justify-content: center;
+  flex: none;
+  min-width: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px;
 }
-.prod-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  transition: width 0.6s steps(12), background 0.6s;
+.topbar-controls .sec-banner {
+  gap: 3px;
+  margin-inline: 3px;
 }
-.prod-label {
-  font-family: var(--pixel);
-  font-size: 10px;
-  white-space: nowrap;
+.topbar-controls .shift-status-toggle,
+.speed-select {
+  display: none;
+}
+.topbar-controls .shift-status-toggle[aria-expanded='true'] {
+  background: var(--panel-3);
+  color: var(--accent-ink);
+}
+.topbar-status {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(125px, 1fr) minmax(125px, 1fr) minmax(80px, auto) minmax(105px, auto);
+  grid-auto-columns: max-content;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.topbar-status :is(.prod, .xp-stat, .stat) {
+  min-width: 0;
+}
+.topbar-status :is(.prod, .xp-stat) {
+  padding-block: 3px;
+}
+.topbar-status [role='meter'] > div:first-child {
+  gap: 5px;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.topbar-status [role='meter'] > div:first-child > :first-child {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.topbar-status .stat b {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 800;
+}
+.topbar-manager.btn.ghost {
+  align-items: flex-start;
+  padding: 4px 6px;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.topbar-skip {
+  justify-content: center;
+}
+.topbar-skip span {
+  display: none;
 }
 .tone-good {
   color: #5ee08a;
@@ -457,10 +506,14 @@ label.field {
 .clock {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-left: auto;
-  min-width: 0;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+}
+.clock > svg {
+  flex: none;
+}
+.clock small {
+  white-space: nowrap;
 }
 .clock-time {
   font-family: var(--pixel);
@@ -516,7 +569,6 @@ label.field {
   font-family: var(--pixel);
   font-size: 9px;
   color: var(--dim);
-  min-width: 92px;
 }
 .autosave.just {
   color: var(--good);
@@ -1324,10 +1376,6 @@ table.grid tr.sel td {
   .incidents {
     width: 360px;
   }
-  .prod,
-  .xp-stat {
-    width: 220px;
-  }
   .mapctl {
     max-width: calc(100% - 500px);
   }
@@ -1354,32 +1402,70 @@ table.grid tr.sel td {
   }
 }
 
-@media (max-width: 1100px), (max-height: 680px) {
+@media (max-width: 1250px), (max-height: 560px) {
   .topbar {
-    flex-wrap: nowrap;
-    gap: 15px;
-    padding: 6px 10px;
-    overflow-x: auto;
-    scrollbar-width: thin;
+    padding: 5px 10px;
   }
-  .topbar > * {
-    flex-shrink: 0;
+  .topbar-controls {
+    width: 100%;
+    justify-content: space-between;
   }
-  .clock {
-    order: -1;
-    flex-wrap: nowrap;
-    gap: 8px;
-    margin-left: 0;
-  }
-  .clock > .btn.ghost {
-    order: -1;
+  .topbar-controls .shift-status-toggle {
+    display: inline-flex;
   }
   .clock-time {
-    font-size: 16px;
+    font-size: 17px;
   }
-  .speed-group .btn {
-    padding: 7px;
+  .topbar-status {
+    position: absolute;
+    inset-block-start: calc(100% + 8px);
+    inset-inline-end: 8px;
+    width: min(460px, calc(100% - 16px));
+    padding: 12px 14px;
+    border: 1px solid var(--border-strong);
+    background: var(--panel);
+    box-shadow: var(--drop);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    gap: 12px;
   }
+  .topbar-status[data-open='false'] {
+    display: none;
+  }
+  .topbar-skip {
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
+  .topbar-skip span {
+    display: inline;
+  }
+}
+@media (max-width: 560px) {
+  .topbar {
+    padding-inline: 6px;
+  }
+  .topbar-controls {
+    gap: 6px;
+  }
+  .topbar-actions {
+    gap: 2px;
+  }
+  .clock-weekday,
+  .topbar-controls .speed-group {
+    display: none;
+  }
+  .speed-select {
+    display: block;
+    width: clamp(72px, 24vw, 112px);
+    min-height: 32px;
+    margin: 3px;
+    padding: 4px;
+    font: 800 13px/1.2 var(--font);
+    --pw: 2px;
+    --pb: var(--border-strong);
+  }
+}
+@media (max-width: 1100px), (max-height: 680px) {
   .main {
     --dock-inset: 0px;
     --map-inset: 0px;

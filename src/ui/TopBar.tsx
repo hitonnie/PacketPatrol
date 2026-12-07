@@ -72,15 +72,11 @@ export function TopBar() {
         </div>
         <div className="speed-group" role="group" aria-label={t('Simulation speed')}>
           {SPEEDS.map((sp, i) => (
-            <button key={sp} className={`btn ${s.speed === i ? 'active' : ''}`} onClick={() => changeSpeed(i)} aria-pressed={s.speed === i} title={i === 0 ? t('Pause (Space)') : `${sp}x (${i})`}>
-              {i === 0 ? <Icon name="pause" size={16} title={t('Pause')} /> : `${sp}x`}
+            <button key={sp} type="button" onClick={() => changeSpeed(i)} aria-pressed={s.speed === i} aria-label={i === 0 ? t('Pause') : undefined} title={i === 0 ? t('Pause (Space)') : `${sp}x (${i})`}>
+              {i === 0 ? <Icon name="pause" size={16} /> : `${sp}x`}
             </button>
           ))}
         </div>
-        <select className="speed-select" aria-label={t('Simulation speed')} value={s.speed}
-          onChange={(event) => changeSpeed(Number(event.target.value))}>
-          {SPEEDS.map((speed, i) => <option key={speed} value={i}>{i === 0 ? t('Pause') : `${speed}x`}</option>)}
-        </select>
         <div className="topbar-actions">
           {sec.length > 0 && (
             <button className="sec-banner" onClick={() => showIncident(sec[0].id)} title={t('Security alerts ({count})', { count: sec.length })} aria-label={t('Security alerts ({count})', { count: sec.length })}>

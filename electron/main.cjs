@@ -4,10 +4,10 @@
  * Serves the same production build the browser version uses (dist/) from a
  * private app://netops origin inside a locked-down window: no Node access in
  * the page, no navigation away from the game, no permission prompts.
- * Autosave writes a real file: %APPDATA%\NetOps\saves\autosave.json (plus a backup of the
+ * Autosave writes a real file: %APPDATA%\Packet Patrol\saves\autosave.json (plus a backup of the
  * previous save), through the small bridge in preload.cjs.
  *
- * Set NETOPS_DEV_URL=http://localhost:5173 to point the window at the Vite dev server instead.
+ * Set PACKET_PATROL_DEV_URL=http://localhost:5173 to point the window at the Vite dev server instead.
  */
 const { app, BrowserWindow, ipcMain, Menu, net, protocol, session, shell } = require('electron');
 const fs = require('node:fs');
@@ -17,7 +17,7 @@ const { createSaveStore } = require('./save-store.cjs');
 
 const DIST = path.join(__dirname, '..', 'dist');
 const ORIGIN = 'app://netops';
-const DEV_URL = app.isPackaged ? '' : process.env.NETOPS_DEV_URL || '';
+const DEV_URL = app.isPackaged ? '' : process.env.PACKET_PATROL_DEV_URL || '';
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -82,18 +82,18 @@ function trusted(e) {
 }
 
 function registerSaveFile() {
-  const dir = path.join(app.getPath('userData'), 'saves');
-  const saves = createSaveStore(dir);
-  ipcMain.on('netops:save-location', (e) => {
+  const dir = path.join(app.getPath('appData'), 'Packet Patrol', 'saves');
+  const saves = createSaveStore(dir, path.join(profileDirectory, 'saves'));
+  ipcMain.on('packet-patrol:save-location', (e) => {
     e.returnValue = trusted(e) ? saves.file : '';
   });
-  ipcMain.on('netops:save-read', (e, fromBackup) => {
+  ipcMain.on('packet-patrol:save-read', (e, fromBackup) => {
     e.returnValue = trusted(e) ? saves.read(fromBackup === true) : null;
   });
-  ipcMain.on('netops:save-write', (e, json) => {
+  ipcMain.on('packet-patrol:save-write', (e, json) => {
     e.returnValue = trusted(e) && saves.write(json);
   });
-  ipcMain.handle('netops:save-open-folder', async (e) => {
+  ipcMain.handle('packet-patrol:save-open-folder', async (e) => {
     if (!trusted(e)) return false;
     try {
       fs.mkdirSync(dir, { recursive: true });

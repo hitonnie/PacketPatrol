@@ -5,9 +5,9 @@
  */
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('netopsDesktop', {
-  saveLocation: ipcRenderer.sendSync('netops:save-location'),
-  readSave: (fromBackup = false) => ipcRenderer.sendSync('netops:save-read', fromBackup),
-  writeSave: (json) => ipcRenderer.sendSync('netops:save-write', json),
-  openSaveFolder: () => ipcRenderer.invoke('netops:save-open-folder'),
+contextBridge.exposeInMainWorld('packetPatrolDesktop', {
+  saveLocation: ipcRenderer.sendSync('packet-patrol:save-location'),
+  readSave: (fromBackup = false) => ipcRenderer.sendSync('packet-patrol:save-read', fromBackup),
+  writeSave: (json) => ipcRenderer.sendSync('packet-patrol:save-write', json),
+  openSaveFolder: () => ipcRenderer.invoke('packet-patrol:save-open-folder'),
 });

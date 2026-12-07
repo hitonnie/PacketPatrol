@@ -31,9 +31,25 @@ function replaceFile(file, content) {
   fs.renameSync(temp, file);
 }
 
-function createSaveStore(dir) {
+function createSaveStore(dir, legacyDir) {
   const file = path.join(dir, 'autosave.json');
   const backup = path.join(dir, 'autosave.backup.json');
+
+  if (legacyDir && !fs.existsSync(file) && !fs.existsSync(backup)) {
+    const previous = [file, backup].map((destination) => ({
+      destination,
+      source: path.join(legacyDir, path.basename(destination)),
+    })).filter(({ source }) => readValid(source) !== null);
+
+    for (const { source, destination } of previous) {
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
+      } catch (error) {
+        if (error.code !== 'EEXIST') console.error('Could not import the previous save:', error.message);
+      }
+    }
+  }
 
   return {
     file,

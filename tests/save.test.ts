@@ -13,7 +13,7 @@ vi.mock('../src/core/platform', () => ({
 
 const require = createRequire(import.meta.url);
 const { createSaveStore } = require('../electron/save-store.cjs') as {
-  createSaveStore: (directory: string) => {
+  createSaveStore: (directory: string, legacyDirectory?: string) => {
     file: string;
     read: (fromBackup?: boolean) => string | null;
     write: (json: string) => boolean;
@@ -65,8 +65,33 @@ describe('saves', () => {
     }
   });
 
+  it('imports earlier desktop saves once and preserves progress in the new folder', () => {
+    const root = mkdtempSync(join(tmpdir(), 'packet-patrol-migration-'));
+    const legacy = join(root, 'previous');
+    const current = join(root, 'Packet Patrol');
+    const oldStore = createSaveStore(legacy);
+    const game = newGame();
+    const first = game.serialize();
+    game.s.t++;
+    const second = game.serialize();
+    try {
+      expect(oldStore.write(first)).toBe(true);
+      expect(oldStore.write(second)).toBe(true);
+      const migrated = createSaveStore(current, legacy);
+      expect(migrated.read()).toBe(second);
+      expect(migrated.read(true)).toBe(first);
+      game.s.t++;
+      const third = game.serialize();
+      expect(migrated.write(third)).toBe(true);
+      expect(createSaveStore(current, legacy).read()).toBe(third);
+      expect(oldStore.read()).toBe(second);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('keeps a valid backup across duplicate writes, damage, and a failed replace', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'netops-test-'));
+    const directory = mkdtempSync(join(tmpdir(), 'packet-patrol-test-'));
     const store = createSaveStore(directory);
     const pending = store.file + '.tmp';
     const game = newGame();

@@ -8,6 +8,7 @@ import { DeviceWindow } from './DevicePanel';
 import { Drawer } from './Drawers';
 import { DayModal, Dock, EmployeeCard, MapControls, ShortcutsModal, Toasts } from './Hud';
 import { IncidentPanel } from './IncidentPanel';
+import { PinnedManual } from './ManualPanel';
 import { clampCam, fittedCamera, OfficeView } from './OfficeView';
 import { PcGate } from './PcGate';
 import { StartScreen } from './StartScreen';
@@ -51,6 +52,7 @@ const INITIAL_UI: UiState = {
   expandedIncident: null,
   incidentsOpen: false,
   manualArticle: null,
+  manualPin: null,
   inboxSel: null,
   showShortcuts: false,
   daySummary: null,
@@ -150,7 +152,7 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
       closeWindow: (id) => setUiState((u) => ({ ...u, windows: u.windows.filter((w) => w.id !== id), focusedWin: u.focusedWin === id ? null : u.focusedWin })),
       focusWindow: (id) => setUiState((u) => ({ ...u, focusedWin: id, windows: u.windows.map((w) => (w.id === id ? { ...w, z: zSeq.current++ } : w)) })),
       setDrawer,
-      openManual: (a) => setUiState((u) => ({ ...u, drawer: 'manual', manualArticle: a, incidentsOpen: false })),
+      openManual: (a) => setUiState((u) => ({ ...u, drawer: 'manual', manualArticle: a })),
       showIncident: (id) => setUiState((u) => ({ ...u, expandedIncident: id, incidentsOpen: true, drawer: compact() ? null : u.drawer })),
       select: (devId) => setUiState((u) => ({ ...u, selected: devId })),
       selectEmp: (id) => setUiState((u) => ({ ...u, selectedEmp: id })),
@@ -163,6 +165,7 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.defaultPrevented) return;
+      if (t?.closest('[data-manual-reading]') && [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const cam = cameraRef.current;
@@ -256,17 +259,20 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
       <div className="app">
         <TopBar />
         <div className="main">
-          <div className="workspace" ref={workspaceRef}>
-            <OfficeView />
-            <IncidentPanel />
-            <Drawer />
-            <div className="device-windows">
-              {ui.windows.map((w) => (
-                <DeviceWindow key={w.id} w={w} bounds={fitDeviceWindow(w, workspaceSize.width, workspaceSize.height)} workspace={workspaceSize} />
-              ))}
+          <div className={`workspace-layout${ui.manualPin ? ' has-manual-pin' : ''}${ui.manualPin?.collapsed ? ' is-pin-collapsed' : ''}`}>
+            <div className="workspace" ref={workspaceRef} tabIndex={-1}>
+              <OfficeView />
+              <IncidentPanel />
+              <Drawer />
+              <div className="device-windows">
+                {ui.windows.map((w) => (
+                  <DeviceWindow key={w.id} w={w} bounds={fitDeviceWindow(w, workspaceSize.width, workspaceSize.height)} workspace={workspaceSize} />
+                ))}
+              </div>
+              <EmployeeCard />
+              <Toasts />
             </div>
-            <EmployeeCard />
-            <Toasts />
+            <PinnedManual />
           </div>
           <Tutorial />
           <div className="game-tools">

@@ -22,7 +22,7 @@ export function Drawer() {
   const wide = ui.drawer === 'manual' || ui.drawer === 'network' || ui.drawer === 'inbox';
   return (
     <aside
-      className={`drawer ${wide ? 'wide' : ''}`}
+      className={`drawer ${wide ? 'wide' : ''}${ui.drawer === 'manual' ? ' manual-drawer' : ''}`}
       aria-label={t(titles[ui.drawer])}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {

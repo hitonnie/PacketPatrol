@@ -5,6 +5,12 @@ import type { WindowBounds } from './windowBounds';
 
 export type DrawerId = 'inbox' | 'tasks' | 'shop' | 'manager' | 'manual' | 'network' | 'feed' | 'settings';
 
+export interface ManualPin {
+  article: string;
+  section: string | null;
+  collapsed: boolean;
+}
+
 export interface DevWindow extends WindowBounds {
   id: string;
   devId: string;
@@ -23,6 +29,7 @@ export interface UiState {
   expandedIncident: string | null;
   incidentsOpen: boolean;
   manualArticle: string | null;
+  manualPin: ManualPin | null;
   inboxSel: string | null;
   showShortcuts: boolean;
   daySummary: number | null;

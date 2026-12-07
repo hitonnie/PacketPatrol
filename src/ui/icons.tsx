@@ -12,6 +12,7 @@ const P: Record<string, string> = {
   cart: 'M3 4h2l2.4 10.5h10.2L20 7H6.2 M9 19.5a1 1 0 1 0 0 .01 M17 19.5a1 1 0 1 0 0 .01',
   briefcase: 'M4 8h16v11H4z M9 8V5h6v3 M4 13h16',
   book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11',
+  pin: 'M8 4h8 M9 4v6l-3 4v2h12v-2l-3-4V4 M12 16v5',
   network: 'M12 4v4 M5 16v-3h14v3 M12 13V8 M9 4h6v4H9z M2.5 16h5v4h-5z M9.5 16h5v4h-5z M16.5 16h5v4h-5z',
   list: 'M4 6h16 M4 12h16 M4 18h10',
   settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 2v3 M12 19v3 M4.2 4.2l2.1 2.1 M17.7 17.7l2.1 2.1 M2 12h3 M19 12h3 M4.2 19.8l2.1-2.1 M17.7 6.3l2.1-2.1',

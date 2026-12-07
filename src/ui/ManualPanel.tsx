@@ -1,11 +1,13 @@
-import { Fragment, type ReactNode, useMemo, useState } from 'react';
-import { MANUAL, searchManual } from '../content/manual';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type Article, MANUAL, searchManual } from '../content/manual';
 import { useUi } from './ctx';
 import { Icon } from './icons';
+import { useLanguage } from './Language';
+import './manual.css';
 
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+  const re = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -13,21 +15,32 @@ function inline(text: string, key: string): ReactNode[] {
     if (m.index > last) out.push(text.slice(last, m.index));
     const tok = m[0];
     if (tok.startsWith('`')) out.push(<code key={`${key}-${i++}`}>{tok.slice(1, -1)}</code>);
-    else out.push(<b key={`${key}-${i++}`}>{tok.slice(2, -2)}</b>);
+    else if (tok.startsWith('**')) out.push(<strong key={`${key}-${i++}`}>{tok.slice(2, -2)}</strong>);
+    else out.push(<em key={`${key}-${i++}`}>{tok.slice(1, -1)}</em>);
     last = m.index + tok.length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
 
-export function renderArticle(body: string): ReactNode {
+interface ManualSection {
+  title: string | null;
+  blocks: ReactNode[];
+}
+
+function readArticle(body: string): ManualSection[] {
   const lines = body.split('\n');
-  const out: ReactNode[] = [];
+  const sections: ManualSection[] = [{ title: null, blocks: [] }];
+  let out = sections[0].blocks;
   let list: string[] = [];
+  let ordered = false;
   let code: string[] | null = null;
   let para: string[] = [];
   const flushList = () => {
-    if (list.length) out.push(<ul key={`ul${out.length}`}>{list.map((l, i) => <li key={i}>{inline(l, `li${out.length}-${i}`)}</li>)}</ul>);
+    if (list.length) {
+      const List = ordered ? 'ol' : 'ul';
+      out.push(<List key={`list${out.length}`}>{list.map((l, i) => <li key={i}>{inline(l, `li${out.length}-${i}`)}</li>)}</List>);
+    }
     list = [];
   };
   const flushPara = () => {
@@ -37,7 +50,7 @@ export function renderArticle(body: string): ReactNode {
   for (const l of lines) {
     if (l.startsWith('```')) {
       if (code) {
-        out.push(<pre key={`pre${out.length}`}>{code.join('\n')}</pre>);
+        out.push(<pre key={`pre${out.length}`} tabIndex={0}><code>{code.join('\n')}</code></pre>);
         code = null;
       } else {
         flushList();
@@ -53,10 +66,14 @@ export function renderArticle(body: string): ReactNode {
     if (l.startsWith('## ')) {
       flushList();
       flushPara();
-      out.push(<h3 key={`h${out.length}`}>{l.slice(3)}</h3>);
-    } else if (l.startsWith('- ')) {
+      out = [];
+      sections.push({ title: l.slice(3), blocks: out });
+    } else if (/^(-|\d+\.) /.test(l)) {
       flushPara();
-      list.push(l.slice(2));
+      const nextOrdered = !l.startsWith('- ');
+      if (ordered !== nextOrdered) flushList();
+      ordered = nextOrdered;
+      list.push(l.slice(l.indexOf(' ') + 1));
     } else if (!l.trim()) {
       flushList();
       flushPara();
@@ -67,43 +84,148 @@ export function renderArticle(body: string): ReactNode {
   }
   flushList();
   flushPara();
-  return <>{out}</>;
+  return sections.filter((section) => section.blocks.length);
 }
+
+const sectionNames: Record<Article['section'], string> = {
+  'Start here': 'Start here', Method: 'Troubleshooting', 'Layer 1–2': 'Cables & switching',
+  'Layer 3': 'IP & routing', Services: 'Network services', 'Wireless & power': 'Wi-Fi & power',
+  Security: 'Security', Reference: 'Quick reference',
+};
 
 export function ManualPanel() {
   const { ui, setUi } = useUi();
-  const [q, setQ] = useState('');
-  const results = useMemo(() => searchManual(q), [q]);
-  const current = MANUAL.find((a) => a.id === ui.manualArticle) ?? MANUAL[0];
-  const sections = [...new Set(results.map((a) => a.section))];
+  const { t } = useLanguage();
+  const [query, setQuery] = useState('');
+  const [view, setView] = useState<'topics' | 'article'>('article');
+  const search = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const current = MANUAL.find((article) => article.id === ui.manualArticle) ?? MANUAL[0];
+  const results = useMemo(() => searchManual(query), [query]);
+  const sections = useMemo(() => readArticle(current.body), [current]);
+  const groups = [...new Set(results.map((article) => article.section))];
+  const filtering = Boolean(query.trim());
+
+  useEffect(() => heading.current?.focus(), [current.id]);
+
+  const selectArticle = (id: string) => {
+    setUi((state) => ({ ...state, manualArticle: id }));
+    setView('article');
+    requestAnimationFrame(() => heading.current?.focus());
+  };
+
+  const pinButton = (section: string | null) => {
+    const pinned = ui.manualPin?.article === current.id && ui.manualPin.section === section;
+    const label = t(pinned ? 'Show pinned reference' : section ? 'Pin section' : 'Pin topic');
+    return (
+      <button type="button" className={'manual-btn ' + (section ? 'manual-btn-subtle' : 'manual-btn-primary')}
+        aria-label={section ? label + ': ' + section : undefined}
+        onClick={() => setUi((state) => ({ ...state, drawer: null, manualPin: { article: current.id, section, collapsed: false } }))}>
+        <Icon name={pinned ? 'check' : 'pin'} size={16} />
+        {label}
+      </button>
+    );
+  };
+
   return (
-    <div className="drawer-split manual-split">
-      <nav style={{ overflow: 'auto', borderRight: '1px solid var(--border)', padding: 10 }} aria-label="Manual articles">
-        <div className="row" style={{ marginBottom: 8 }}>
-          <Icon name="search" size={18} />
-          <input type="search" className="grow" placeholder="Search (e.g. trunk, dhcp, acl)…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the manual" autoFocus />
+    <div className="manual-split" data-manual-reading data-view={view}>
+      <button type="button" className="manual-btn manual-view-switch" aria-expanded={view === 'topics'}
+        onClick={() => {
+          setView(view === 'topics' ? 'article' : 'topics');
+          requestAnimationFrame(() => (view === 'topics' ? heading.current : search.current)?.focus());
+        }}>
+        <Icon name="list" size={16} /> {t(view === 'topics' ? 'Back to topic' : 'Browse topics')}
+      </button>
+      <nav className="manual-nav" aria-label={t('Manual topics')}>
+        <div className="manual-search">
+          <Icon name="search" size={17} />
+          <input ref={search} type="search" placeholder={t('Search topics or commands')} value={query}
+            onChange={(event) => setQuery(event.target.value)} aria-label={t('Search the manual')} />
         </div>
-        {sections.map((s) => (
-          <Fragment key={s}>
-            <div className="section-title">{s}</div>
-            {results
-              .filter((a) => a.section === s)
-              .map((a) => (
-                <button key={a.id} className="btn ghost" style={{ display: 'block', width: '100%', textAlign: 'left', whiteSpace: 'normal', padding: '5px 8px', background: a.id === current.id ? 'var(--sel)' : undefined, boxShadow: 'none' }} onClick={() => setUi((u) => ({ ...u, manualArticle: a.id }))} aria-current={a.id === current.id}>
-                  {a.title}
+        <div className="manual-topics">
+          {filtering && <p className="manual-topics-label" role="status">{t(results.length ? 'Search results' : 'No matching topics. Try a device, symptom or command.')}</p>}
+          {(filtering ? [null] : groups).map((group) => (
+            <div className="manual-topic-group" key={group ?? 'results'}>
+              {group && <h3>{t(sectionNames[group])}</h3>}
+              {(group ? results.filter((article) => article.section === group) : results).map((article) => (
+                <button key={article.id} type="button" className="manual-topic" onClick={() => selectArticle(article.id)}
+                  aria-current={article.id === current.id ? 'true' : undefined}>
+                  {article.title}
+                  {ui.manualPin?.article === article.id && <Icon name="pin" size={15} title={t('Pinned reference')} />}
                 </button>
               ))}
-          </Fragment>
-        ))}
-        {!results.length && <div className="muted">No matches.</div>}
-      </nav>
-      <article className="manual-article" style={{ overflow: 'auto', padding: '6px 18px 20px' }}>
-        <h2 style={{ marginBottom: 2 }}>{current.title}</h2>
-        <div className="dim" style={{ fontSize: 14 }}>
-          {current.section} · {current.tags.slice(0, 5).join(', ')}
+            </div>
+          ))}
         </div>
-        {renderArticle(current.body)}
+      </nav>
+      <article key={current.id} className="manual-reader manual-article" tabIndex={0} aria-label={current.title}>
+        <header className="manual-heading">
+          <div>
+            <div className="manual-kicker">{t(sectionNames[current.section])}</div>
+            <h2 ref={heading} tabIndex={-1}>{current.title}</h2>
+          </div>
+          {pinButton(null)}
+        </header>
+        <div className="manual-copy">
+          {sections.map(({ title, blocks }) => (
+            <section className={title ? 'manual-section' : undefined} key={title ?? 'intro'}>
+              {title && <div className="manual-section-head"><h3>{title}</h3>{pinButton(title)}</div>}
+              {blocks}
+            </section>
+          ))}
+        </div>
       </article>
     </div>
+  );
+}
+
+export function PinnedManual() {
+  const { ui, setUi, openManual } = useUi();
+  const { t } = useLanguage();
+  const pin = ui.manualPin;
+  const reader = useRef<HTMLDivElement>(null);
+  const article = MANUAL.find((entry) => entry.id === pin?.article);
+  const sections = useMemo(() => article ? readArticle(article.body) : [], [article]);
+  const subsection = sections.find(({ title }) => title && title === pin?.section);
+
+  useEffect(() => {
+    if (pin && !pin.collapsed && reader.current) {
+      reader.current.scrollTop = 0;
+      reader.current.focus({ preventScroll: true });
+    }
+  }, [pin]);
+
+  if (!pin || !article) return null;
+  return (
+    <aside className="manual-pin" aria-label={t('Pinned reference')} data-manual-reading>
+      <header className="manual-pin-head">
+        <div className="manual-pin-label">
+          <span className="manual-kicker"><Icon name="pin" size={15} />{t('Pinned reference')}</span>
+          <h2 title={subsection?.title ?? article.title}>{subsection?.title ?? article.title}</h2>
+        </div>
+        <div className="manual-pin-actions">
+          <button type="button" className="manual-btn manual-btn-icon" title={t('Open topic in manual')} aria-label={t('Open topic in manual')} onClick={() => openManual(article.id)}>
+            <Icon name="book" size={17} />
+          </button>
+          <button type="button" className="manual-btn manual-btn-icon" title={t(pin.collapsed ? 'Expand reference' : 'Collapse reference')}
+            aria-label={t(pin.collapsed ? 'Expand reference' : 'Collapse reference')} aria-expanded={!pin.collapsed}
+            onClick={() => setUi((state) => ({ ...state, manualPin: { ...pin, collapsed: !pin.collapsed } }))}>
+            <Icon name={pin.collapsed ? 'chevronRight' : 'chevronDown'} size={17} />
+          </button>
+          <button type="button" className="manual-btn manual-btn-icon" title={t('Unpin reference')} aria-label={t('Unpin reference')}
+            onClick={() => {
+              setUi((state) => ({ ...state, manualPin: null }));
+              document.querySelector<HTMLElement>('.workspace')?.focus();
+            }}>
+            <Icon name="close" size={17} />
+          </button>
+        </div>
+      </header>
+      {!pin.collapsed && <div className="manual-pin-copy manual-article" ref={reader} tabIndex={0} aria-label={subsection?.title ?? article.title}>
+        {subsection ? subsection.blocks : sections.map(({ title, blocks }) => (
+          <section key={title ?? 'intro'}>{title && <h3>{title}</h3>}{blocks}</section>
+        ))}
+      </div>}
+    </aside>
   );
 }

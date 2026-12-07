@@ -16,27 +16,26 @@ export const MANUAL: Article[] = [
     title: 'Getting started',
     section: 'Start here',
     tags: ['controls', 'help', 'keys', 'navigation'],
-    body: `You are the only network engineer at Brightloop Software. Incidents appear at the **top right**. Your job: diagnose, fix the root cause, then **verify** and close.
+    body: `You maintain the office network at Brightloop Software. Open an incident from the **Incidents** panel to see who needs help and what stopped working.
 
-## Moving around
-- Packet Patrol uses a mouse and keyboard.
-- Drag the office with the mouse to pan; mouse wheel to zoom.
-- Keyboard: \`W A S D\` or arrow keys pan, \`+\` / \`-\` zoom, \`0\` fits the office.
-- Click a device to open its inspection window. Click a person to see what they're doing.
-- The **Network** panel (\`N\`) lists every device — handy for keyboard users and for finding things fast.
+## Your first incident
+1. Read the report and note who is affected. Start with one device mentioned in the report.
+2. Open the device and check the simplest cause first: power, cables and link lights.
+3. Make one change. Test from the affected device to see whether the service works again.
+4. Select **Verify & close** in the incident. The game checks connectivity for the affected users.
 
-## Time
-- \`Space\` pauses. Keys \`1\`–\`5\` pick 1×…16× speed. New incidents slow the game back to 1× (Settings).
-- At 1× one in-game minute takes 3 real seconds. People arrive around 07:00 and leave around 18:00.
+## Move around the office
+- Drag the map to move. Scroll to zoom. Click a device to inspect it.
+- Use \`W A S D\` or the arrow keys to move, \`+\` and \`-\` to zoom, and \`0\` to fit the whole office.
+- Press \`N\` to find a device in the **Network** panel.
 
-## Panels
-- \`I\` Inbox · \`T\` Tasks · \`B\` Shop · \`M\` Manager · \`H\` Manual · \`N\` Network · \`L\` Event log · \`C\` cycles cable view.
+## Pause and change speed
+- Press \`Space\` to pause or resume. Keys \`1\` through \`5\` select speeds from 1× to 16×.
+- At 1×, one game minute takes three real seconds. Staff arrive around 07:00 and leave around 18:00.
 
-## The loop
-- Read the symptom carefully — reports are often vague or misleading.
-- Investigate with device panels, the CLI and the topology.
-- Fix the underlying cause (not just the symptom).
-- Click **Verify & close**. The game checks real connectivity for the affected users.`,
+## Open panels from the keyboard
+- \`I\` Inbox, \`T\` Tasks, \`B\` Shop, \`M\` Manager.
+- \`H\` Manual, \`N\` Network, \`L\` Event log. Press \`C\` to cycle cable views.`,
   },
   {
     id: 'office-network',
@@ -116,20 +115,20 @@ Changes take effect immediately but live only in **running-config** until you sa
     title: 'A troubleshooting method (bottom-up)',
     section: 'Method',
     tags: ['osi', 'method', 'layers', 'approach', 'diagnose'],
-    body: `Work from one affected user outward, layer by layer. Stop when you find the first thing that's wrong.
+    body: `Start with one affected user. Follow their connection from their device toward the service they need. Test again after each change.
 
-- **Scope** — who is affected? One user, one department/VLAN, one switch, wired vs Wi-Fi, everyone? The pattern points to the shared component.
-- **Layer 1 (physical)** — power, cable, link lights. PC: \`ipconfig\` says "Media disconnected"? Switch: \`show interfaces status\` (connected / notconnect / disabled / err-disabled).
-- **Layer 2** — right VLAN? Trunks carrying it? \`show vlan brief\`, \`show interfaces trunk\`, \`show mac address-table\`.
-- **Layer 3** — sensible IP/mask/gateway? \`ipconfig /all\`, \`ping <gateway>\`, \`tracert\`, \`show ip route\`, ACLs.
-- **DNS** — does \`nslookup name\` work when \`ping IP\` does?
-- **Service** — is the server process running and listening? \`tnc host -Port n\`, \`systemctl status\`, \`ss -tulpn\`.
+## Check in this order
+1. **Who is affected?** One desk points to a local issue. A whole department might share a switch or VLAN.
+2. **Is there a link?** Check power, the cable and link lights. On the switch, use \`show interfaces status\`.
+3. **Is the device on the right VLAN?** Check \`show vlan brief\` and \`show interfaces trunk\`.
+4. **Does the IP setup look right?** Use \`ipconfig /all\` to check the address, mask and gateway. Then try \`ping <gateway>\`.
+5. **Does the name resolve?** If the IP responds but the hostname fails, try \`nslookup <name>\`.
+6. **Is the service listening?** Test the port with \`tnc <host> -Port <number>\`. On a Linux server, check \`systemctl status <service>\`.
 
-## Good habits
-- Change one thing at a time and re-test.
-- Check \`show logging\` — devices often tell you what happened (and who changed what).
-- After fixing, verify from the **user's** perspective, then close the incident.
-- Save working configs.`,
+## Confirm the fix
+- Repeat the test from the affected user's device.
+- Check \`show logging\` if the problem returns or only affects some users.
+- Select **Verify & close** when the service works again. Save working device configs.`,
   },
   {
     id: 'change-management',
@@ -167,12 +166,20 @@ inactive (status column)     access VLAN doesn't exist on this switch
     title: 'Physical layer: cables, optics, power',
     section: 'Layer 1–2',
     tags: ['cable', 'fiber', 'sfp', 'crc', 'unplugged', 'psu', 'reseat', 'replace'],
-    body: `- **No link** on both ends with ports enabled → cable or optic. Try *Reseat cable* first, then *Replace cable*.
-- **Link up but slow, CRC errors increasing, stuck at 100 Mb/s** → damaged copper. Replace the cable.
-- **Fiber uplink down, "Rx power low"** in the logs → failed optic or fiber. Replace via the port's *Replace optic/fiber* action (needs a spare from the Shop).
-- **Device dark** → power. Check it's switched on; a failed PSU needs a replacement part.
+    body: `Start at the affected device. Check power first, then check both ends of the connection.
 
-Physical actions are in each device window (Overview / Ports). Spares are bought in the Shop (\`B\`).`,
+## No link
+- If the device has no power, check the power switch. Replace a failed power supply.
+- If both ports are enabled but neither end shows a link, try **Reseat cable**. Replace the cable if the link stays down.
+- For fiber, check for **Rx power low** in the logs. Use **Replace optic/fiber** if the optic or link has failed.
+
+## Link is up but slow
+- Check interface counters. Rising CRC errors or a copper link unexpectedly stuck at 100 Mb/s point to a possible cable fault.
+- Replace damaged copper, then check the negotiated speed and watch the counters again.
+
+## Where to find the controls
+- Open the device and use **Overview** or **Ports** for physical repairs.
+- Get spare parts from the **Shop** (\`B\`).`,
   },
   {
     id: 'interface-counters',

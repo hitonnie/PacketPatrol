@@ -649,9 +649,6 @@ label.field {
   flex: 1;
   min-height: 0;
 }
-.manual-split {
-  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
-}
 .drawer-split input[type='search'] {
   min-width: 0;
 }
@@ -1252,48 +1249,6 @@ table.grid tr.sel td {
   align-items: flex-start;
   font-weight: 600;
   line-height: 1.5;
-}
-
-/* ------------------------------------------------------------------ manual */
-.manual-article h2 {
-  font-family: var(--pixel);
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.5;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-.manual-article h3 {
-  margin: 20px 0 8px;
-  font-family: var(--pixel);
-  font-size: 11px;
-  font-weight: 400;
-  text-transform: uppercase;
-  color: var(--accent-ink);
-}
-.manual-article p,
-.manual-article li {
-  line-height: 1.6;
-  font-size: 15.5px;
-}
-.manual-article code {
-  font-family: var(--mono);
-  font-size: 14px;
-  background: #060608;
-  color: #b8f5c8;
-  padding: 1px 5px;
-}
-.manual-article pre {
-  font-family: var(--mono);
-  font-size: 14px;
-  background: #060608;
-  color: #b8f5c8;
-  margin: 8px 4px;
-  padding: 11px 13px;
-  overflow: auto;
-  --pb: var(--border);
-  --pw: 3px;
-  box-shadow: var(--px-ring);
 }
 
 /* ------------------------------------------------------------------ tutorial */

@@ -1,4 +1,4 @@
-import { LanguagePicker, useLanguage } from './Language';
+import { useLanguage } from './Language';
 import { useState } from 'react';
 import { XpBar } from '@/components/ui/8bit-xp-bar';
 import { money } from '../core/money';
@@ -485,7 +485,7 @@ function Settings() {
   };
   return (
     <div className="drawer-body stack">
-      <LanguagePicker />
+
       <div className="section-title" style={{ marginTop: 0 }}>
         {t('Gameplay')}
       </div>

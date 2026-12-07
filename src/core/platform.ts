@@ -2,7 +2,6 @@
 export interface DesktopBridge {
   /** Full path of the autosave file, for display. */
   saveLocation: string;
-  setupLanguage?: string;
   readSave(fromBackup?: boolean): string | null;
   writeSave(json: string): boolean;
   openSaveFolder(): Promise<boolean>;

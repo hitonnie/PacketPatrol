@@ -2,7 +2,7 @@
   "name": "packet-patrol",
   "productName": "Packet Patrol",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "type": "module",
   "description": "Packet Patrol: Office Network Engineer — a NOC / CCNA troubleshooting simulation game",
   "author": "Tonny (https://github.com/hitonnie)",
@@ -79,17 +79,8 @@
       "shortcutName": "Packet Patrol",
       "uninstallDisplayName": "Packet Patrol",
       "artifactName": "Packet-Patrol-Setup-${version}.exe",
-      "displayLanguageSelector": true,
-      "installerLanguages": [
-        "en_US",
-        "fr_FR",
-        "zh_CN",
-        "es_ES",
-        "it_IT",
-        "ja_JP",
-        "ru_RU",
-        "pt_PT"
-      ]
+      "displayLanguageSelector": false,
+      "installerLanguages": ["en_US"]
     }
   }
 }

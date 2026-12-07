@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { LanguagePicker, useLanguage } from './Language';
+import { useLanguage } from './Language';
 import { gameIconUrl } from './icons';
 
 const POINTER_QUERIES = ['(any-pointer: coarse)', '(any-pointer: fine)'] as const;
@@ -28,7 +28,7 @@ export function PcGate({ children }: { children: ReactNode }) {
           <img src={gameIconUrl()} alt="" width={64} height={64} style={{ imageRendering: 'pixelated' }} />
           <h2>{t('Packet Patrol is a PC game')}</h2>
           <p>{t('Play with a mouse and keyboard.')}</p>
-          <LanguagePicker />
+
         </div>
       </div>
     );

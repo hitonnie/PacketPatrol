@@ -48,12 +48,6 @@ Var PacketPatrolDesktopChoice
 !macroend
 
 !macro customInstall
-  IfSilent +6
-  ClearErrors
-  FileOpen $0 "$INSTDIR\setup-language.txt" w
-  IfErrors +3
-  FileWrite $0 "$(PPLocale)"
-  FileClose $0
   ; The previous uninstaller sometimes keeps shortcuts during an upgrade.
   ${IfNot} ${Silent}
   ${AndIf} $PacketPatrolDesktopChoice == ${BST_UNCHECKED}

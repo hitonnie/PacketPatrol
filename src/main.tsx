@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
-import { LanguageProvider } from './ui/Language';
 // Fonts are bundled (latin + latin-ext) so the game looks the same offline and in the desktop app:
 // Press Start 2P for the 8-bit titles/buttons/numbers, Nunito for reading text.
 import '@fontsource/press-start-2p/latin-400.css';
@@ -21,6 +20,6 @@ import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LanguageProvider><App /></LanguageProvider>
+    <App />
   </StrictMode>,
 );

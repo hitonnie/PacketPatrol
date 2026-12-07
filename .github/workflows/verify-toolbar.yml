@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           file=$(mktemp)
           for attempt in {1..90}; do
-            if curl --fail --silent https://packetpatrol.vercel.app/play/index.html -o "$file" &&
+            if curl --fail --silent https://raw.githubusercontent.com/hitonnie/Packet-Patrol/c89f17cc48c084c54e3d3c03871ece0d7e8da813/play/index.html -o "$file" &&
                grep -Fq -- 'game-tools-adaptive' "$file"; then break; fi
             sleep 5
           done

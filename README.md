@@ -47,7 +47,7 @@ https://github.com/user-attachments/assets/b1e4d482-928d-40f4-9ea1-0c5b31c3c045
 
 ### 09. Failed fiber optic on access-switch uplink
 
-https://github.com/user-attachments/assets/87306c82-baa1-42a7-ab7f-6c02adc0c42d
+https://github.com/user-attachments/assets/e381cdd8-eb0a-4467-ae41-deb35f6e364f
 
 ### 10. Port-security violation from an unauthorised desk switch
 

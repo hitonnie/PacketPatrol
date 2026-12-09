@@ -579,13 +579,19 @@ label.field {
 .autosave {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: 6px;
+  padding-inline: 4px;
   font-family: var(--pixel);
   font-size: 9px;
+  white-space: nowrap;
   color: var(--dim);
 }
-.autosave.just {
+.autosave[data-status='saved'] {
   color: var(--good);
+}
+.autosave[data-status='failed'] {
+  color: var(--gold);
 }
 .topbar .btn.primary {
   background: var(--gold);
@@ -1398,7 +1404,7 @@ table.grid tr.sel td {
   }
 }
 @media (max-width: 650px) {
-  .topbar-menu span {
+  :is(.topbar-menu, .autosave) span {
     display: none;
   }
 }

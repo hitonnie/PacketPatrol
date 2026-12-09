@@ -576,11 +576,7 @@ function Settings() {
           <button
             className="btn"
             onClick={() => {
-              if (!game.save()) {
-                setGameMenuError('Save failed. Your current game is still open.');
-                return;
-              }
-              restart();
+              if (!restart()) setGameMenuError('Save failed. Your current game is still open.');
             }}
             title="Save your progress and return to the title screen"
           >

@@ -86,12 +86,19 @@ export function TopBar() {
           <button ref={statusButton} className="btn ghost shift-status-toggle" aria-label={t('Shift status')} aria-expanded={statusOpen} aria-controls={statusId} title={t('Shift status')} onClick={() => setStatusOpen((open) => !open)}>
             <Icon name="list" size={19} />
           </button>
-          {game.demo && (
-            <button type="button" className="btn ghost topbar-menu" onClick={() => restart()} aria-label="Main menu" title="Main menu">
-              <Icon name="arrowLeft" size={19} />
-              <span>Main menu</span>
-            </button>
-          )}
+          {desktop && <AutosaveBadge />}
+          <button
+            type="button"
+            className="btn ghost topbar-menu"
+            onClick={() => {
+              if (!restart()) game.toast({ kind: 'bad', title: 'Save failed. Your current game is still open.' });
+            }}
+            aria-label="Main menu"
+            title={desktop ? 'Save and return to the main menu' : 'Main menu'}
+          >
+            <Icon name="arrowLeft" size={19} />
+            <span>Main menu</span>
+          </button>
           <button className="btn ghost topbar-settings" onClick={() => { setStatusOpen(false); setDrawer('settings'); }} aria-label={t('Settings & game')} title={t('Settings & game')}>
             <Icon name="settings" size={19} />
           </button>
@@ -130,7 +137,6 @@ export function TopBar() {
             <Icon name="skip" size={16} /> <span>{t('Skip to morning')}</span>
           </button>
         )}
-        {desktop && <AutosaveBadge />}
       </div>
     </header>
   );
@@ -153,17 +159,16 @@ function useLevelUp(level: number): boolean {
   return Date.now() < until;
 }
 
-/** Shows that autosave is on, and flashes SAVED each time the game saves. */
+/** Shows desktop autosave status, including write failures. */
 function AutosaveBadge() {
   const { game } = useUi();
-  const [flash, setFlash] = useState(false);
+  const [status, setStatus] = useState<'auto' | 'saved' | 'failed'>('auto');
   useEffect(() => {
     let t: number | undefined;
     const off = game.onSaved((ok) => {
-      if (!ok) return;
-      setFlash(true);
       window.clearTimeout(t);
-      t = window.setTimeout(() => setFlash(false), 2200);
+      setStatus(ok ? 'saved' : 'failed');
+      if (ok) t = window.setTimeout(() => setStatus('auto'), 2200);
     });
     return () => {
       off();
@@ -171,9 +176,14 @@ function AutosaveBadge() {
     };
   }, [game]);
   const last = game.lastSavedAt ? ` Last saved ${new Date(game.lastSavedAt).toLocaleTimeString()}.` : '';
+  const label = status === 'failed' ? 'Save failed' : status === 'saved' ? 'Game saved' : 'Autosave on';
+  const description = status === 'failed'
+    ? `Autosave could not write to disk. The game will retry.${last}`
+    : `Autosaves every ${AUTOSAVE_MS / 1000} seconds, on return to the main menu, and on close.${last}`;
   return (
-    <span className={`autosave ${flash ? 'just' : ''}`} title={`Your game autosaves to a file every ${AUTOSAVE_MS / 1000} seconds and when you close the game.${last}`} role="status">
-      <Icon name="save" size={18} /> {flash ? 'SAVED' : 'AUTO'}
+    <span className="autosave" data-status={status} title={description} role="status" aria-label={label}>
+      <Icon name={status === 'failed' ? 'warning' : 'save'} size={18} />
+      <span aria-hidden="true">{status === 'failed' ? 'SAVE FAILED' : status === 'saved' ? 'SAVED' : 'AUTO'}</span>
     </span>
   );
 }

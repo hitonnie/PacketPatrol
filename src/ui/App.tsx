@@ -72,9 +72,11 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
   const autosaveActive = useRef(true);
   const setUi = useCallback((fn: (u: UiState) => UiState) => setUiState(fn), []);
   const switchGame = useCallback((next?: Game) => {
+    if (desktop && !next && !game.save()) return false;
     autosaveActive.current = false;
     restart(next);
-  }, [restart]);
+    return true;
+  }, [game, restart]);
 
   useEffect(() => {
     const workspace = workspaceRef.current!;

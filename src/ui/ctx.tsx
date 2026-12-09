@@ -50,8 +50,8 @@ export interface UiApi {
   flyTo: (x: number, y: number, zoom?: number) => void;
   fitOffice: () => void;
   cameraRef: { current: Camera };
-  /** go to the title screen, or switch to a freshly created game */
-  restart: (g?: Game) => void;
+  /** Return to the title screen or switch games. False if a desktop save blocked the return. */
+  restart: (g?: Game) => boolean;
 }
 
 export const Ctx = createContext<UiApi | null>(null);

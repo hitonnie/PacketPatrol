@@ -413,10 +413,9 @@ label.field {
   gap: 3px;
   margin-inline: 3px;
 }
-.topbar-controls .topbar-website {
+.topbar-controls .topbar-menu {
   gap: 5px;
   padding-inline: 8px;
-  text-decoration: none;
   white-space: nowrap;
 }
 .topbar-controls .shift-status-toggle {
@@ -1399,7 +1398,7 @@ table.grid tr.sel td {
   }
 }
 @media (max-width: 650px) {
-  .topbar-website span {
+  .topbar-menu span {
     display: none;
   }
 }

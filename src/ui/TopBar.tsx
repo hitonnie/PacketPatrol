@@ -19,7 +19,7 @@ const LEVEL_UP_MS = 6000;
 
 export function TopBar() {
   const { t, language } = useLanguage();
-  const { game, setDrawer, showIncident } = useUi();
+  const { game, restart, setDrawer, showIncident } = useUi();
   useGameTick(game);
   const s = game.s;
   const p = Math.max(0, Math.min(100, s.productivity));
@@ -87,10 +87,10 @@ export function TopBar() {
             <Icon name="list" size={19} />
           </button>
           {game.demo && (
-            <a className="btn ghost topbar-website" href="../index.html" aria-label="Back to website" title="Back to website">
+            <button type="button" className="btn ghost topbar-menu" onClick={() => restart()} aria-label="Main menu" title="Main menu">
               <Icon name="arrowLeft" size={19} />
-              <span>Website</span>
-            </a>
+              <span>Main menu</span>
+            </button>
           )}
           <button className="btn ghost topbar-settings" onClick={() => { setStatusOpen(false); setDrawer('settings'); }} aria-label={t('Settings & game')} title={t('Settings & game')}>
             <Icon name="settings" size={19} />

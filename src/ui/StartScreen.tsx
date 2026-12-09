@@ -88,7 +88,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
       <header className="start-header">
         <div className="start-brand">
           <img src={gameIconUrl()} alt="" width={34} height={34} />
-          <span>BRIGHTLOOP SOFTWARE</span>
+          <span>PACKET PATROL</span>
         </div>
         {!desktop && <a href="../index.html">Back to website</a>}
       </header>

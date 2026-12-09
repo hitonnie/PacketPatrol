@@ -179,7 +179,7 @@ function AutosaveBadge() {
   const label = status === 'failed' ? 'Save failed' : status === 'saved' ? 'Game saved' : 'Autosave on';
   const description = status === 'failed'
     ? `Autosave could not write to disk. The game will retry.${last}`
-    : `Autosaves every ${AUTOSAVE_MS / 1000} seconds, on return to the main menu, and on close.${last}`;
+    : `Autosaves every ${AUTOSAVE_MS / 1000} seconds, after incidents and shifts, on return to the main menu, and on close.${last}`;
   return (
     <span className="autosave" data-status={status} title={description} role="status" aria-label={label}>
       <Icon name={status === 'failed' ? 'warning' : 'save'} size={18} />

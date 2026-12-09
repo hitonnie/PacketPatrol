@@ -30,7 +30,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $installer = (Resolve-Path -LiteralPath 'release/Packet-Patrol-Setup-1.0.9.exe').Path
+          $installer = (Resolve-Path -LiteralPath 'release/Packet-Patrol-Setup-1.0.10.exe').Path
           $location = Join-Path $env:RUNNER_TEMP 'PacketPatrolShortcutTest'
           $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Packet Patrol.lnk'
           $startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Packet Patrol.lnk'
@@ -66,15 +66,15 @@ jobs:
       - name: Create installer checksum
         shell: pwsh
         run: |
-          $file = 'release/Packet-Patrol-Setup-1.0.9.exe'
+          $file = 'release/Packet-Patrol-Setup-1.0.10.exe'
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
-          Set-Content -LiteralPath release/SHA256SUMS.txt -Value "$hash  Packet-Patrol-Setup-1.0.9.exe" -Encoding ascii
+          Set-Content -LiteralPath release/SHA256SUMS.txt -Value "$hash  Packet-Patrol-Setup-1.0.10.exe" -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: packet-patrol-windows-installer
           if-no-files-found: error
           path: |
-            release/Packet-Patrol-Setup-1.0.9.exe
+            release/Packet-Patrol-Setup-1.0.10.exe
             release/SHA256SUMS.txt
   browser:
     runs-on: ubuntu-24.04
@@ -160,4 +160,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create v1.0.9 Packet-Patrol-Setup-1.0.9.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Packet Patrol 1.0.9" --notes "The Windows toolbar shows autosave status. Main menu saves your shift before returning, and Continue restores your progress. The browser demo resets progress when you leave the shift."
+          gh release create v1.0.10 Packet-Patrol-Setup-1.0.10.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Packet Patrol 1.0.10" --notes "The Windows game autosaves every 20 seconds, when an incident or shift ends, and when you close the game. Main Menu saves before returning. Choose Continue to resume."

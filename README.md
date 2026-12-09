@@ -26,7 +26,7 @@ npm run icons     # regenerate build/icon.ico + electron/icon.png from the logo
 The installer asks where to install and whether to add a desktop shortcut. Setup adds a Start menu shortcut and defaults to installing for your Windows account.
 The desktop app runs the same `dist/` build as the web version, served from a private `app://` origin with no Node access in the page. **F11** toggles full screen.
 
-The Windows app imports existing saves and autosaves to `%APPDATA%\Packet Patrol\saves\autosave.json` every 20 seconds and when you close the window. The app keeps the previous save as `autosave.backup.json`. Settings → Save shows the path and offers an Open save folder button.
+The Windows app imports existing saves and autosaves to `%APPDATA%\Packet Patrol\saves\autosave.json` every 20 seconds, when an incident or shift ends, and when you close the window. The in-game **Main Menu** button saves before returning to the title screen. Choose **Continue** to resume. The app keeps the previous save as `autosave.backup.json`. Settings → Save shows the path and offers an Open save folder button.
 
 **Unsigned builds:** if Windows blocks setup, use the [browser edition](https://packetpatrol.vercel.app/play/index.html). To test the desktop shell from source, run `npm run desktop`.
 

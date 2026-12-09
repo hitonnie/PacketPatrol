@@ -236,10 +236,19 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
     const onHide = () => {
       if (document.visibilityState === 'hidden') save();
     };
+    let checkpoint: number | undefined;
+    const unsubscribe = game.onEvent((event) => {
+      if (event.type !== 'incident-closed' && (event.type !== 'flag' || event.name !== 'day-ended')) return;
+      window.clearTimeout(checkpoint);
+      // Wait for the current simulation step or fast-forward to finish before saving.
+      checkpoint = window.setTimeout(save, 0);
+    });
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', onHide);
     return () => {
       clearInterval(iv);
+      window.clearTimeout(checkpoint);
+      unsubscribe();
       window.removeEventListener('beforeunload', save);
       document.removeEventListener('visibilitychange', onHide);
     };

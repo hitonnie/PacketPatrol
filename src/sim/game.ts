@@ -45,7 +45,7 @@ export interface Toast {
   t: number;
 }
 
-export type GameEvent = { type: 'toast'; toast: Toast } | { type: 'flag'; name: string } | { type: 'changed' };
+export type GameEvent = { type: 'toast'; toast: Toast } | { type: 'flag'; name: string } | { type: 'incident-closed' };
 
 export interface ActionResult {
   ok: boolean;
@@ -1106,6 +1106,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       this.flag('incident-fixed');
       this.flag('incident-verified');
     }
+    this.emit({ type: 'incident-closed' });
   }
 
   useHint(id: string): ActionResult {

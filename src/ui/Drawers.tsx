@@ -525,7 +525,7 @@ function Settings() {
             <span className="muted">{game.lastSavedAt ? `Last saved ${new Date(game.lastSavedAt).toLocaleTimeString()}` : 'Waiting for the first save'}</span>
           </div>
           <div className="muted" style={{ fontSize: 14.5 }}>
-            Your game autosaves to this file every {AUTOSAVE_MS / 1000} seconds and when you close the game. Packet Patrol keeps the previous save as a backup.
+            Your game autosaves every {AUTOSAVE_MS / 1000} seconds, when an incident or shift ends, and when you return to the main menu or close the game. Packet Patrol keeps the previous save as a backup.
             <div className="mono" style={{ wordBreak: 'break-all', marginTop: 4 }}>
               {desktop.saveLocation}
             </div>

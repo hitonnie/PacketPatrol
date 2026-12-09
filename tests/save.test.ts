@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { SCENARIOS } from '../src/incidents/scenarios';
 import { Game } from '../src/sim/game';
 import type { GameState } from '../src/sim/types';
 
@@ -23,6 +24,28 @@ const { createSaveStore } = require('../electron/save-store.cjs') as {
 const newGame = () => Game.create(8, { tutorial: false, reproducible: true, hintMode: 'earned' });
 
 describe('saves', () => {
+  it('takes a complete snapshot after each incident closes', () => {
+    const game = newGame();
+    const scenario = SCENARIOS.find(({ id }) => id === 'port-shutdown')!;
+    const checkpoints: string[] = [];
+    game.onEvent(({ type }) => {
+      if (type === 'incident-closed') checkpoints.push(game.serialize());
+    });
+
+    for (let count = 1; count <= 2; count++) {
+      expect(game.startPractice(scenario)).toBe(true);
+      const incident = game.openIncidents()[0];
+      game.runSolution(scenario.solution(incident, game));
+      expect(game.verifyIncident(incident.id).ok).toBe(true);
+
+      expect(checkpoints).toHaveLength(count);
+      const saved = JSON.parse(checkpoints[count - 1]) as GameState;
+      expect(saved.incidents.filter(({ verified }) => verified)).toHaveLength(count);
+      expect(saved.stats.resolved).toBe(count);
+      expect(saved.score).toBe(game.s.score);
+    }
+  });
+
   it('keeps live device logs intact when creating a smaller snapshot', () => {
     const game = newGame();
     for (let i = 0; i < 160; i++) game.engine.log('core-sw1', 'Log line ' + i);

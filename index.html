@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0f15">
+  <meta name="theme-color" content="#101412">
   <meta name="description" content="Play Packet Patrol, a free office network troubleshooting game by Hanyani Tonny Makhubele. Download the Windows installer or play in your browser.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Packet Patrol: Office Network Engineer">
@@ -23,13 +23,14 @@
         <span>PACKET PATROL</span>
       </a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a href="#practice">Practice Incidents</a>
         <a href="#about">About</a>
+        <a href="#practice">Practice</a>
         <a href="#screenshots">Screenshots</a>
         <a href="#faq">FAQ</a>
         <a href="#download">Download</a>
         <a href="https://github.com/hitonnie/PacketPatrol">GitHub</a>
       </nav>
+      <a class="button button-outline button-small header-play" href="./play/index.html">Play demo <span aria-hidden="true">→</span></a>
     </div>
   </header>
 
@@ -37,36 +38,52 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div class="hero-content">
-          <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Network troubleshooting sim</p>
-          <h1 id="hero-title">Packet Patrol</h1>
-          <p class="hero-subtitle">Office Network Engineer</p>
-          <p class="hero-copy">Run the network of a busy software company. Investigate outages, repair devices, and get the office back online.</p>
+          <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Office Network Engineer</p>
+          <h1 id="hero-title">Keep the<br>office<br><em>online.</em></h1>
+          <p class="hero-copy">Run the network at Brightloop Software. Investigate outages, trace cables, and fix faults from the device CLI.</p>
           <div class="actions">
-            <a class="button button-primary" href="./play/index.html"><span class="icon icon-play" aria-hidden="true"></span> Play the browser demo</a>
-            <a class="button button-outline" href="#download"><span class="icon icon-download" aria-hidden="true"></span> Get the full game</a>
+            <a class="button button-primary" href="./play/index.html"><span class="icon icon-play" aria-hidden="true"></span> Play in browser</a>
+            <a class="button button-outline" href="#download">Windows edition <span class="icon icon-download" aria-hidden="true"></span></a>
           </div>
-          <p class="hero-platforms">Free browser demo with 5 scenarios. Download the Windows edition for all 37.</p>
+          <p class="hero-credit">Created by Hanyani Tonny Makhubele</p>
         </div>
 
         <figure class="hero-frame">
           <div class="frame-bar">
-            <span class="frame-label"><span class="frame-square" aria-hidden="true"></span> BrightLoop Software</span>
-            <span class="frame-detail">Switch CLI</span>
+            <span>Office floor plan</span>
+            <span class="frame-lights" aria-hidden="true"><i></i><i></i><i></i></span>
           </div>
           <a href="#screenshots" aria-label="See Packet Patrol gameplay screenshots">
-            <img src="./assets/switch-vlan.webp" alt="The SW-ENG switch CLI showing VLAN 120 named TRAINING, an access port assigned to the VLAN, and the result of show vlan brief." width="1600" height="900" fetchpriority="high">
+            <img src="./assets/office-floor.webp" alt="Top-down view of Brightloop Software's office and network equipment in Packet Patrol" width="1600" height="900" fetchpriority="high">
           </a>
+          <figcaption class="frame-bar frame-caption"><span>Brightloop Software</span><span>Network operations</span></figcaption>
         </figure>
       </div>
     </section>
 
     <div class="specs">
       <dl class="wrap specs-grid">
-        <div><dt>Browser demo</dt><dd>5 scenarios</dd></div>
-        <div><dt>Full Windows game</dt><dd>37 scenarios</dd></div>
-        <div><dt>Controls</dt><dd>Mouse and keyboard</dd></div>
+        <div><dt><b>05</b> Browser scenarios</dt><dd>Free demo</dd></div>
+        <div><dt><b>37</b> Windows scenarios</dt><dd>Full edition with autosave</dd></div>
+        <div><dt><b>CLI</b> Device troubleshooting</dt><dd>Cisco-style, Windows and Linux</dd></div>
       </dl>
     </div>
+
+    <section class="practice-section" id="practice" aria-labelledby="practice-title">
+      <div class="wrap practice-grid">
+        <div>
+          <h2 id="practice-title">Choose your first incident</h2>
+          <p class="section-intro">Pick a fault, then select Start practice in the browser demo to open your first ticket.</p>
+        </div>
+        <ul class="practice-list">
+          <li><a href="./play/index.html?scenario=cable-unplugged"><span>Desk cable knocked loose</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=port-shutdown"><span>Access port administratively shut down</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=wrong-access-vlan"><span>Typo in access VLAN after a desk move</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=dhcp-wrong-gateway"><span>Wrong default-router in DHCP pool</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=dns-service-down"><span>DNS service crashed</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+        </ul>
+      </div>
+    </section>
 
     <section class="section wrap about-grid" id="about" aria-labelledby="about-title">
       <div>
@@ -96,22 +113,6 @@
           <div><h3>Verify</h3><p>Run the incident checks to confirm connectivity before closing the ticket.</p></div>
         </li>
       </ol>
-    </section>
-
-    <section class="practice-section" id="practice" aria-labelledby="practice-title">
-      <div class="wrap practice-grid">
-        <div>
-          <h2 id="practice-title">Choose your first incident</h2>
-          <p class="section-intro">Pick a fault, then select Start practice in the browser demo to open your first ticket.</p>
-        </div>
-        <ul class="practice-list">
-          <li><a href="./play/index.html?scenario=cable-unplugged"><span>Desk cable knocked loose</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
-          <li><a href="./play/index.html?scenario=port-shutdown"><span>Access port administratively shut down</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
-          <li><a href="./play/index.html?scenario=wrong-access-vlan"><span>Typo in access VLAN after a desk move</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
-          <li><a href="./play/index.html?scenario=dhcp-wrong-gateway"><span>Wrong default-router in DHCP pool</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
-          <li><a href="./play/index.html?scenario=dns-service-down"><span>DNS service crashed</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
-        </ul>
-      </div>
     </section>
 
     <section class="section gallery-section" id="screenshots" aria-labelledby="screenshots-title">

@@ -7,7 +7,7 @@ import { fmtClock, fmtDay } from '../core/time';
 import { ADVANCED_SCENARIOS } from '../incidents/advanced';
 import { DEMO_SCENARIOS, SCENARIOS } from '../incidents/scenarios';
 import { Game, rankFor } from '../sim/game';
-import { gameIconUrl } from './icons';
+import { gameIconUrl, Icon } from './icons';
 import { useLanguage } from './Language';
 
 const practiceScenarios = desktop ? ADVANCED_SCENARIOS : DEMO_SCENARIOS;
@@ -90,7 +90,12 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
           <img src={gameIconUrl()} alt="" width={34} height={34} />
           <span>PACKET PATROL</span>
         </div>
-        {!desktop && <a href="../index.html">Back to website</a>}
+        {!desktop && (
+          <a className="start-website" href="../index.html">
+            <Icon name="arrowLeft" size={16} />
+            <span>Back to website</span>
+          </a>
+        )}
       </header>
       <div className="start-layout">
         <section className="start-copy">

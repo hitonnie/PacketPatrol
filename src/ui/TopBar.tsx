@@ -86,6 +86,12 @@ export function TopBar() {
           <button ref={statusButton} className="btn ghost shift-status-toggle" aria-label={t('Shift status')} aria-expanded={statusOpen} aria-controls={statusId} title={t('Shift status')} onClick={() => setStatusOpen((open) => !open)}>
             <Icon name="list" size={19} />
           </button>
+          {game.demo && (
+            <a className="btn ghost topbar-website" href="../index.html" aria-label="Back to website" title="Back to website">
+              <Icon name="arrowLeft" size={19} />
+              <span>Website</span>
+            </a>
+          )}
           <button className="btn ghost topbar-settings" onClick={() => { setStatusOpen(false); setDrawer('settings'); }} aria-label={t('Settings & game')} title={t('Settings & game')}>
             <Icon name="settings" size={19} />
           </button>

@@ -22,6 +22,7 @@ const P: Record<string, string> = {
   warning: 'M12 3l10 18H2z M12 10v5 M12 18v.01',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M12 8v5 M12 16v.01',
   close: 'M6 6l12 12 M18 6L6 18',
+  arrowLeft: 'M20 12H4 M10 6l-6 6 6 6',
   chevronDown: 'M6 9l6 6 6-6',
   chevronRight: 'M9 6l6 6-6 6',
   terminal: 'M4 5h16v14H4z M7 9l3 3-3 3 M12 15h5',

@@ -41,8 +41,21 @@
 .start-header { min-height: 74px; background: var(--start-header); border-bottom: 1px solid #2d3931; }
 .start-brand { display: inline-flex; align-items: center; gap: 12px; }
 .start-brand img { image-rendering: pixelated; }
-.start-header a { color: var(--muted); text-decoration: none; text-align: right; }
-.start-header a:hover { color: var(--primary); }
+.start-website {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  text-decoration: none;
+}
+.start-website svg { flex: none; }
+.start-website:hover, .start-website:focus-visible {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
 .start-footer { min-height: 62px; color: #c7d9ca; }
 
 .start-layout {

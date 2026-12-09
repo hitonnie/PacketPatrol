@@ -99,7 +99,7 @@ export function newState(seed: number, opts: { tutorial: boolean; reproducible: 
     employees: createEmployees(people),
     meetings: [],
     incidents: [],
-    director: { nextAt: 8 * 60 + 25, lastScenarios: [], nightSecurityDay: -1, counter: 0, collateralCooldown: 0 },
+    director: { nextAt: 8 * 60 + 25, lastScenarios: [], cycleSeen: [], nightSecurityDay: -1, counter: 0, collateralCooldown: 0 },
     inbox: [],
     tasks: [],
     budget: 12000,
@@ -843,7 +843,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (inj.affected.length === 0 && def.id !== 'rogue-scanner' && !def.security) inc.severity = Math.max(inc.severity, 3) as Incident['severity'];
     if (def.id === 'dos-flood' && this.hasUpgrade('ddos')) inc.severity = 3;
     s.incidents.push(inc);
-    // A short history keeps the demo's small pool eligible for repeats.
+    // Recent incidents help the director space out future repeats.
     s.director.lastScenarios = [...s.director.lastScenarios, def.id].slice(this.demo ? -2 : -5);
     return inc;
   }
@@ -901,8 +901,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       s.director.nightSecurityDay = day;
       if (chance(s.rng.incidents, 0.3)) {
         const cands = SCENARIOS.filter((x) => x.security && !x.workHoursOnly && x.minDay <= day);
-        const def = weighted(s.rng.incidents, cands.map((c) => ({ item: c, weight: c.weight })));
-        if (def) this.spawnScenario(def);
+        this.spawnScheduledScenario(cands, false);
       }
     }
     if (now < s.director.nextAt) return;
@@ -919,22 +918,40 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     }
     const hasP1 = active.some((i) => i.severity === 1);
     const hasSec = active.some((i) => i.security);
-    const recentCats = s.director.lastScenarios.map((id) => scenarioById(id)?.category);
     const cands = (this.demo ? DEMO_SCENARIOS : SCENARIOS).filter(
-      (x) => x.minDay <= day && x.weight > 0 && !s.director.lastScenarios.includes(x.id) && !active.some((i) => i.scenario === x.id) && !(hasP1 && x.severity === 1) && !(hasSec && x.security) && !(day === 0 && x.severity === 1),
+      (x) => x.minDay <= day && !active.some((i) => i.scenario === x.id) && !(hasP1 && x.severity === 1) && !(hasSec && x.security) && !(day === 0 && x.severity === 1),
     );
-    let spawned: Incident | null = null;
-    for (let tries = 0; tries < 8 && !spawned; tries++) {
-      const def = weighted(
-        s.rng.incidents,
-        cands.map((c) => ({ item: c, weight: c.weight * (recentCats.includes(c.category) ? 0.4 : 1) * (c.security ? 0.9 : 1) })),
-      );
-      if (!def) break;
-      spawned = this.spawnScenario(def);
-      if (!spawned) cands.splice(cands.indexOf(def), 1);
-    }
+    const spawned = this.spawnScheduledScenario(cands);
     const difficulty = day === 0 ? 1.35 : day === 1 ? 1.1 : day === 2 ? 0.95 : 0.85;
     s.director.nextAt = now + range(s.rng.incidents, 65, 130) * difficulty + (spawned?.security ? 25 : 0);
+  }
+
+  private spawnScheduledScenario(candidates: ScenarioDef[], restartCycleOnRepeat = true): Incident | null {
+    const { director, rng } = this.s;
+    const seen = new Set(director.cycleSeen ?? director.lastScenarios);
+    const recentCats = new Set(director.lastScenarios.map((id) => scenarioById(id)?.category));
+    const available = candidates.filter((scenario) => scenario.weight > 0);
+    // Keep a cooldown without ruling out the entire pool on quieter shifts.
+    const cooldown = Math.max(1, available.length - 2);
+    const recent = new Set(director.lastScenarios.slice(-cooldown));
+    const eligible = available.filter((scenario) => !recent.has(scenario.id));
+    const unseen = eligible.filter((scenario) => !seen.has(scenario.id));
+    const repeats = eligible.filter((scenario) => seen.has(scenario.id));
+    for (let tries = 0; tries < 8; tries++) {
+      const pool = unseen.length ? unseen : repeats;
+      const def = weighted(rng.incidents, pool.map((scenario) => ({
+        item: scenario,
+        weight: scenario.weight * (recentCats.has(scenario.category) ? 0.4 : 1) * (scenario.security ? 0.9 : 1),
+      })));
+      if (!def) break;
+      const incident = this.spawnScenario(def);
+      if (incident) {
+        director.cycleSeen = pool === repeats && restartCycleOnRepeat ? [def.id] : [...seen.add(def.id)];
+        return incident;
+      }
+      pool.splice(pool.indexOf(def), 1);
+    }
+    return null;
   }
 
   private detectCollateral(): void {

@@ -171,7 +171,7 @@ export interface GameState {
   employees: EmployeeState[];
   meetings: Meeting[];
   incidents: Incident[];
-  director: { nextAt: number; lastScenarios: string[]; nightSecurityDay: number; counter: number; collateralCooldown: number };
+  director: { nextAt: number; lastScenarios: string[]; cycleSeen?: string[]; nightSecurityDay: number; counter: number; collateralCooldown: number };
   inbox: Email[];
   tasks: Task[];
   budget: number;

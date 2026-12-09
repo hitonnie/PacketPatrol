@@ -1285,63 +1285,6 @@ table.grid tr.sel td {
   color: var(--gold);
 }
 
-/* ------------------------------------------------------------------ start screen */
-.start {
-  /* Match the website palette on the title screen. */
-  --bg: #0a0f15;
-  --text: #eff5f4;
-  --muted: #a6b7be;
-  --gold: #a7f785;
-  --focus: #d1fea6;
-  --card: #131c26;
-  --card-foreground: var(--text);
-  --foreground: var(--text);
-  --muted-foreground: var(--muted);
-  --primary: var(--gold);
-  --primary-foreground: #152613;
-  --xp: var(--primary);
-  --accent-foreground: var(--primary-foreground);
-  --secondary: #101922;
-  --secondary-foreground: var(--text);
-  --border-ui: #44604f;
-  --menu-button-primary-border: var(--primary);
-  --menu-button-secondary-border: #728d80;
-  --menu-button-secondary-hover: #1a2934;
-  color: var(--text);
-  position: fixed;
-  inset: 0;
-  overflow: auto;
-  background:
-    linear-gradient(#90d39210 1px, transparent 1px) 0 0 / 2.25rem 2.25rem,
-    linear-gradient(90deg, #90d39210 1px, transparent 1px) 0 0 / 2.25rem 2.25rem,
-    radial-gradient(ellipse at 81% 46%, #1e352b 0, #101b23 39%, var(--bg) 72%);
-  display: flex;
-  align-items: safe center;
-  justify-content: center;
-  padding: 32px 24px;
-}
-.start :is(select, input[type='text']) {
-  background: #142029;
-  --pb: #728d80;
-}
-.start :is(select, input[type='text']):focus {
-  --pb: var(--focus);
-}
-.feature-list {
-  display: grid;
-  gap: 12px;
-  padding: 0;
-  list-style: none;
-  margin: 20px 0;
-}
-.feature-list li {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
 /* ------------------------------------------------------------------ tutorial */
 .coach {
   position: absolute;
@@ -1657,16 +1600,6 @@ table.grid tr.sel td {
   .game-tools-adaptive .mapctl {
     border-top: 1px solid var(--border);
     padding-top: 5px;
-  }
-  .start {
-    padding: 16px;
-  }
-  .start-menu {
-    order: -1;
-  }
-  .start-menu [data-slot='card-content'],
-  .start-menu [data-slot='card-header'] {
-    padding-inline: 12px;
   }
   .coach-head > svg {
     display: none;

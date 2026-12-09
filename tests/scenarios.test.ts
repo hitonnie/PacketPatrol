@@ -36,6 +36,26 @@ function tick(g: Game, n: number) {
   }
 }
 
+function drawScheduled(day: number, seed: number, demo: boolean, count: number): string[] {
+  let game = prepare(day, seed);
+  const baseline = game.serialize();
+  const incidents: string[] = [];
+  for (let i = 0; i < count; i++) {
+    // Restore the healthy office between incidents while retaining the
+    // director and random state from a real save round trip.
+    const saved = JSON.parse(game.serialize()) as Game['s'];
+    game = new Game({
+      ...JSON.parse(baseline),
+      director: { ...saved.director, nextAt: 0 },
+      rng: saved.rng,
+    }, demo);
+    tick(game, 1);
+    expect(game.s.incidents).toHaveLength(1);
+    incidents.push(game.s.incidents[0].scenario);
+  }
+  return incidents;
+}
+
 describe('browser demo', () => {
   const options = { tutorial: false, reproducible: true, hintMode: 'earned' } as const;
 
@@ -52,6 +72,29 @@ describe('browser demo', () => {
     const [advanced] = ADVANCED_SCENARIOS;
     expect(Game.create(12345, { ...options, demo: true }).startPractice(advanced)).toBe(false);
     expect(Game.create(12345, options).startPractice(advanced)).toBe(true);
+  });
+
+  it('schedules all eligible demo incidents in a seeded random order before repeating', () => {
+    const draw = (seed: number) => drawScheduled(3, seed, true, 2 * DEMO_SCENARIOS.length);
+    const first = draw(12345);
+    const another = draw(917);
+    const demoIds = new Set(DEMO_SCENARIOS.map((scenario) => scenario.id));
+    expect(new Set(first.slice(0, 5))).toEqual(demoIds);
+    expect(new Set(first.slice(5))).toEqual(demoIds);
+    first.forEach((id, index) => expect(first.slice(Math.max(0, index - 2), index)).not.toContain(id));
+    expect(another.slice(0, 5)).not.toEqual(first.slice(0, 5));
+    expect(draw(12345)).toEqual(first);
+  }, 15000);
+});
+
+it('keeps scheduling spaced repeats while the first-day pool is small', () => {
+  const ids = SCENARIOS.filter((scenario) => scenario.minDay === 0 && scenario.weight > 0 && scenario.severity !== 1)
+    .map((scenario) => scenario.id);
+  const history = drawScheduled(0, 12345, false, ids.length + 3);
+  expect(new Set(history.slice(0, ids.length))).toEqual(new Set(ids));
+  history.forEach((id, index) => {
+    expect(ids).toContain(id);
+    expect(history.slice(Math.max(0, index - 2), index)).not.toContain(id);
   });
 });
 

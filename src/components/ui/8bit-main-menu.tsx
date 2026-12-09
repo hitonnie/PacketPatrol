@@ -8,6 +8,8 @@ export interface MainMenuItem {
   /** Stable key, so a toggling label ("TUTORIAL: ON/OFF") keeps keyboard focus. */
   id?: string;
   label: string;
+  status?: string;
+  expanded?: boolean;
   action: () => void;
   variant?: ButtonProps['variant'];
   disabled?: boolean;
@@ -62,8 +64,9 @@ export default function MainMenu({
       <CardContent>
         <div className="flex flex-col gap-4" role="menu" onKeyDown={onKeyDown}>
           {items.map((item) => (
-            <Button key={item.id ?? item.label} role="menuitem" data-menu-item variant={item.variant} size="lg" disabled={item.disabled} onClick={item.action} title={item.hint} className="flex h-auto min-h-14 items-center gap-2 whitespace-normal px-3 py-2">
+            <Button key={item.id ?? item.label} role="menuitem" data-menu-item={item.id ?? ''} aria-expanded={item.expanded} variant={item.variant} size="lg" disabled={item.disabled} onClick={item.action} title={item.hint} className="flex h-auto min-h-14 items-center gap-2 whitespace-normal px-3 py-2">
               <span className="[overflow-wrap:anywhere]">{item.label}</span>
+              {item.status && <span className="menu-item-status">{item.status}</span>}
             </Button>
           ))}
         </div>

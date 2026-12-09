@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import MainMenu, { type MainMenuItem } from '@/components/ui/8bit-main-menu';
 import { money } from '../core/money';
 import { desktop } from '../core/platform';
+import { makeRng, shuffle } from '../core/rng';
 import { fmtClock, fmtDay } from '../core/time';
 import { ADVANCED_SCENARIOS } from '../incidents/advanced';
 import { DEMO_SCENARIOS, SCENARIOS } from '../incidents/scenarios';
@@ -9,18 +10,12 @@ import { Game, rankFor } from '../sim/game';
 import { gameIconUrl } from './icons';
 import { useLanguage } from './Language';
 
-const FEATURES = [
-  'A stateful network: VLANs, trunks, DHCP, DNS, routing, ACLs, NAT, Wi-Fi, PoE — your commands change it.',
-  `${SCENARIOS.length} incident types, including DHCP failures, NAT/PAT errors and branch routing faults.`,
-  '26 employees with schedules, meetings, coffee breaks — and opinions about the Wi-Fi.',
-  'A budget, a manager, a shop, an inbox, a runbook — and a career ladder from Junior Tech to Architect.',
-];
-
 const practiceScenarios = desktop ? ADVANCED_SCENARIOS : DEMO_SCENARIOS;
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t, language } = useLanguage();
   const [saved] = useState(() => Game.load());
+  const [practiceOrder] = useState(() => shuffle(makeRng(Math.floor(Math.random() * 2 ** 32)), [...practiceScenarios]));
   const [requestedPractice] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('scenario');
     return !desktop && practiceScenarios.some((scenario) => scenario.id === id) ? id ?? '' : '';
@@ -71,53 +66,42 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
       action: () => (saved && !confirmNew ? setConfirmNew(true) : start()),
       hint: saved ? 'Starts over and replaces your saved game (click twice)' : 'Start your first shift',
     },
-    { id: 'tutorial', label: `${t('Tutorial')}: ${t(tutorial ? 'On' : 'Off')}`.toLocaleUpperCase(language), variant: 'secondary', action: () => setTutorial((t) => !t), hint: 'A guided first incident — recommended for your first game' },
+    { id: 'practice', label: t('Practice Incidents').toLocaleUpperCase(language), expanded: showPractice, variant: 'secondary', action: () => {
+      if (showPractice) setPracticeId('');
+      setShowPractice(!showPractice);
+    }, hint: 'Choose a CCNA incident to open at the start of your next game' },
+    { id: 'tutorial', label: t('Tutorial').toLocaleUpperCase(language), status: t(tutorial ? 'On' : 'Off').toLocaleUpperCase(language), variant: 'secondary', action: () => setTutorial((value) => !value), hint: 'A guided first incident - recommended for your first game' },
     {
       id: 'hints',
-      label: `${t('Hints')}: ${t(hintMode === 'earned' ? 'Earned' : 'Free')}`.toLocaleUpperCase(language),
+      label: t('Hints').toLocaleUpperCase(language),
+      status: t(hintMode === 'earned' ? 'Earned' : 'Free').toLocaleUpperCase(language),
       variant: 'secondary',
       action: () => setHintMode((m) => (m === 'earned' ? 'free' : 'earned')),
       hint: 'Earned: hints cost tokens you win with fast fixes. Free: unlimited hints, lower scores.',
     },
-    { id: 'options', label: t('Options').toLocaleUpperCase(language), variant: options ? 'default' : 'secondary', action: () => setOptions((o) => !o), hint: 'Seed and reproducible mode' },
-    { id: 'practice', label: t('Practice Incidents').toLocaleUpperCase(language), variant: showPractice ? 'default' : 'secondary', action: () => {
-      if (showPractice) setPracticeId('');
-      setShowPractice(!showPractice);
-    }, hint: 'Choose a CCNA incident to open at the start of your next game' },
+    { id: 'options', label: t('Options').toLocaleUpperCase(language), expanded: options, variant: 'secondary', action: () => setOptions((o) => !o), hint: 'Seed and reproducible mode' },
     ...(desktop ? [{ id: 'quit', label: t('Quit').toLocaleUpperCase(language), variant: 'outline' as const, action: () => window.close(), hint: 'Close Packet Patrol (your game is saved)' }] : []),
   ];
 
   return (
     <main className="start">
-      <div className="grid min-w-0 w-full max-w-[1160px] grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
-        <section>
-          <div className="mb-8 flex items-center gap-4">
-            <img src={gameIconUrl()} alt="" width={72} height={72} className="[image-rendering:pixelated]" />
-            <span className="retro text-[10px] leading-loose text-muted-foreground">
-              BRIGHTLOOP SOFTWARE
-              <br />
-              {t('IT department').toLocaleUpperCase(language)}
-            </span>
-          </div>
-          <h1 className="retro m-0 text-[clamp(1.5rem,7vw,3rem)] leading-tight text-xp [text-shadow:5px_5px_0_#000]">PACKET PATROL</h1>
-          <div className="retro start-subtitle mt-4 text-sm leading-relaxed text-primary [text-shadow:3px_3px_0_#000]">{t('Office Network Engineer').toLocaleUpperCase(language)}</div>
-          <p className="mt-6 text-[17px] leading-relaxed text-muted-foreground">
-            {t('Run the network of a busy software company. Investigate outages, repair devices, and get the office back online.')}
-          </p>
-          {desktop && <ul className="feature-list">
-            {FEATURES.map((f) => (
-              <li key={f}>
-                <span className="mt-2 size-2.5 shrink-0 bg-xp" aria-hidden />
-                <span>{f}</span>
-              </li>
-            ))}
-          </ul>}
-          {!desktop && <p className="my-4 text-primary">{t('Free browser demo with 5 scenarios. Download the Windows edition for all 37.')}</p>}
-          <p className="text-sm text-muted-foreground">{t('Play with a mouse and keyboard.')} {t(desktop ? 'The Windows edition autosaves to this PC.' : 'Refreshing the page resets your progress.')}</p>
+      <header className="start-header">
+        <div className="start-brand">
+          <img src={gameIconUrl()} alt="" width={34} height={34} />
+          <span>BRIGHTLOOP SOFTWARE</span>
+        </div>
+        {!desktop && <a href="../index.html">Back to website</a>}
+      </header>
+      <div className="start-layout">
+        <section className="start-copy">
+          <p className="start-edition">{desktop ? 'Windows edition' : 'Browser demo'}</p>
+          <h1>PACKET<br />PATROL</h1>
+          <p className="start-subtitle">{t('Office Network Engineer').toLocaleUpperCase(language)}</p>
+          <p className="start-lede">Investigate outages, repair devices, and get the office back online.</p>
         </section>
 
-        <div ref={menuRef} className="start-menu flex min-w-0 justify-center">
-          <MainMenu className="w-full max-w-[460px]" items={items} title={t('Main Menu')} description={saved ? `SAVE: ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` : t('New hire · Day 1').toLocaleUpperCase(language)}>
+        <div ref={menuRef} className="start-menu">
+          <MainMenu items={items} title={t('Main Menu')} description={saved ? `SAVE: ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` : 'Day 01'}>
 
             {startError && <p className="tone-warn" role="alert">{startError}</p>}
             {saved && (
@@ -132,7 +116,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
                 <label htmlFor="practice-incident">{t('First incident')}</label>
                 <select id="practice-incident" className="min-w-0 justify-self-stretch truncate" aria-describedby="practice-incident-help" value={practiceId} onChange={(e) => setPracticeId(e.target.value)}>
                   <option value="">{t('Normal shift')}</option>
-                  {practiceScenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{t(scenario.name)}</option>)}
+                  {practiceOrder.map((scenario) => <option key={scenario.id} value={scenario.id}>{t(scenario.name)}</option>)}
                 </select>
                 <p id="practice-incident-help" className="m-0 text-sm text-muted-foreground">{t('Choose an incident, then select Start practice.')}</p>
               </div>
@@ -148,9 +132,13 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
                 </label>
               </div>
             )}
+            <p className="start-menu-note">
+              {desktop ? `${SCENARIOS.length} scenarios. Progress saves to this PC.` : `${DEMO_SCENARIOS.length} demo scenarios. Progress resets on refresh.`}
+            </p>
           </MainMenu>
         </div>
       </div>
+      <footer className="start-footer"><span>Brightloop office floor plan</span><span>Mouse + keyboard</span></footer>
     </main>
   );
 }

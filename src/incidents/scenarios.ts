@@ -1121,7 +1121,9 @@ export const SCENARIOS: ScenarioDef[] = [
       h.serverLog('srv-backup', 'restic-backup[2201]: schedule override: window 09:00-17:00 (set by jlee)');
       return { data: {}, affected: employeeDevs(h, () => true) };
     },
-    alert: () => ({ title: 'Everyone: Internet painfully slow', symptom: 'Video calls drop and SaaS apps crawl for every department. Internal tools feel normal. No changes were made to the network. Backups were "moved to a better schedule" yesterday.', area: 'Company-wide' }),
+    alert: (_h, incident) => incident.data.linkedShift
+      ? { title: 'Multiple teams report slow cloud services', symptom: 'External applications are slow across the office. Compare staff reports and check whether internal traffic is also affected.', area: 'Company-wide' }
+      : ({ title: 'Everyone: Internet painfully slow', symptom: 'Video calls drop and SaaS apps crawl for every department. Internal tools feel normal. No changes were made to the network. Backups were "moved to a better schedule" yesterday.', area: 'Company-wide' }),
     tick(h) {
       const s = h.dev('srv-backup').server!.services.find((x) => x.id === 'backup')!;
       const has = h.e.net.flows.some((f) => f.kind === 'backup');

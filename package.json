@@ -2,7 +2,7 @@
   "name": "packet-patrol",
   "productName": "Packet Patrol",
   "private": true,
-  "version": "1.0.13",
+  "version": "1.0.14",
   "type": "module",
   "description": "Packet Patrol: Office Network Engineer — a NOC / CCNA troubleshooting simulation game",
   "author": "Tonny (https://github.com/hitonnie)",

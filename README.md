@@ -4,7 +4,11 @@ A NOC / CCNA troubleshooting simulation game. Watch a software company's office 
 
 A PC game: play with a mouse and keyboard, in the browser or as an installed Windows app.
 
-Select Practice Incidents on the title screen to start with a NAT/PAT, ACL, OSPF, EtherChannel, or router-on-a-stick fault. The branch lab appears in the Network panel when a branch incident starts.
+Open Practice Lab on the title screen and filter incidents by topic or difficulty. Windows includes all 45 scenarios and the browser demo includes seven. Use Settings in a lab to retry the same seed or try a new variation. Lab progress is separate from the career autosave.
+
+Open Network > Packet Replay to review and replay the latest 12 recorded probes. On some career shifts, multiple inbox reports refer to a shared outage. Shift reports show measured results when eligible upgrades protect service.
+
+The soundtrack shuffles five original instrumental tracks. Settings > Audio has separate volume controls for music, office ambience, street traffic, and terminal typing. Sound starts after the first interaction.
 
 ## Run in the browser
 

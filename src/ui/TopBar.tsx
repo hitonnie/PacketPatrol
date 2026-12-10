@@ -70,14 +70,14 @@ export function TopBar() {
             if (!restart()) game.toast({ kind: 'bad', title: 'Save failed. Your current game is still open.' });
           }}
           aria-label="Main menu"
-          title={desktop ? 'Save and return to the main menu' : 'Main menu'}
+          title={desktop && !game.practice ? 'Save and return to the main menu' : 'Main menu'}
         >
           <Icon name="door" size={20} />
         </button>
         <div className="clock">
           <Icon name={night ? 'moon' : 'sun'} size={22} style={{ color: night ? '#c7d2fe' : 'var(--gold)' }} title={t(night ? 'Night' : 'Day')} />
           <div className="stat">
-            <small>{t('Day {day}', { day: dayIndex(s.t) + 1 })}<span className="clock-weekday"> · {new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(campaignDate(s.t))}</span></small>
+            <small>{game.practice ? 'LAB · ' : ''}{t('Day {day}', { day: dayIndex(s.t) + 1 })}<span className="clock-weekday"> · {new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(campaignDate(s.t))}</span></small>
             <span className="clock-time" aria-live="off">{fmtClock(s.t)}</span>
           </div>
         </div>
@@ -97,7 +97,7 @@ export function TopBar() {
           <button ref={statusButton} className="btn ghost shift-status-toggle" aria-label={t('Shift status')} aria-expanded={statusOpen} aria-controls={statusId} title={t('Shift status')} onClick={() => setStatusOpen((open) => !open)}>
             <Icon name="list" size={19} />
           </button>
-          {desktop && <AutosaveBadge />}
+          {desktop && !game.practice && <AutosaveBadge />}
           <button className="btn ghost topbar-settings" onClick={() => { setStatusOpen(false); setDrawer('settings'); }} aria-label={t('Settings & game')} title={t('Settings & game')}>
             <Icon name="settings" size={19} />
           </button>

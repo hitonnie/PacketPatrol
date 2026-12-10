@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { gameAudio } from '../audio/audio';
 import { pushLines, type Shell } from '../net/cli/shell';
 import { useGameTick, useUi } from './ctx';
 import { useFollowOutput } from './useFollowOutput';
@@ -38,6 +39,10 @@ export function Terminal({ shell, autoFocus = true }: { shell: Shell; autoFocus?
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') return;
     e.stopPropagation();
+    if (!e.nativeEvent.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter')) {
+      gameAudio.keystroke(e.key === 'Enter');
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       run(input);

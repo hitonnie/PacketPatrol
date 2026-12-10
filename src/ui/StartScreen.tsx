@@ -2,24 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import MainMenu, { type MainMenuItem } from '@/components/ui/8bit-main-menu';
 import { money } from '../core/money';
 import { desktop } from '../core/platform';
-import { makeRng, shuffle } from '../core/rng';
 import { fmtClock, fmtDay } from '../core/time';
-import { ADVANCED_SCENARIOS } from '../incidents/advanced';
-import { OPERATIONS_SCENARIOS } from '../incidents/operations';
-import { FIREWALL_SCENARIOS } from '../incidents/firewall';
 import { DEMO_SCENARIOS, SCENARIOS } from '../incidents/scenarios';
 import { Game, rankFor } from '../sim/game';
 import { gameIconUrl, Icon } from './icons';
 import { useLanguage } from './Language';
 
-const practiceScenarios = desktop
-  ? [...DEMO_SCENARIOS, ...ADVANCED_SCENARIOS, ...OPERATIONS_SCENARIOS, ...FIREWALL_SCENARIOS]
-  : DEMO_SCENARIOS;
+const practiceScenarios = desktop ? SCENARIOS : DEMO_SCENARIOS;
+const practiceTopics = [...new Set(practiceScenarios.map((scenario) => scenario.category))].sort();
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t, language } = useLanguage();
   const [saved] = useState(() => Game.load());
-  const [practiceOrder] = useState(() => shuffle(makeRng(Math.floor(Math.random() * 2 ** 32)), [...practiceScenarios]));
   const [requestedPractice] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('scenario');
     return !desktop && practiceScenarios.some((scenario) => scenario.id === id) ? id ?? '' : '';
@@ -31,6 +25,12 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
   const [options, setOptions] = useState(false);
   const [showPractice, setShowPractice] = useState(!!requestedPractice);
   const [practiceId, setPracticeId] = useState(requestedPractice);
+  const [topic, setTopic] = useState('');
+  const [difficulty, setDifficulty] = useState('');
+  const visibleScenarios = practiceScenarios.filter((scenario) =>
+    (!topic || scenario.category === topic) && (!difficulty || String(Math.min(2, scenario.minDay)) === difficulty),
+  );
+  const selectedScenario = showPractice && visibleScenarios.find((scenario) => scenario.id === practiceId);
   const [confirmNew, setConfirmNew] = useState(false);
   const [startError, setStartError] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
@@ -46,34 +46,36 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
 
   const start = () => {
     const sd = seed ? Number(seed) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
-    const practice = practiceScenarios.find((scenario) => scenario.id === practiceId);
-    const g = Game.create(sd, { tutorial: !practice && tutorial, reproducible: repro, hintMode, demo: !desktop });
-    if (practice && !g.startPractice(practice)) {
+    const g = selectedScenario
+      ? Game.createPractice(sd, selectedScenario, !desktop)
+      : Game.create(sd, { tutorial, reproducible: repro, hintMode, demo: !desktop });
+    if (!g) {
       setConfirmNew(false);
       setStartError('The practice incident failed to start. Choose another incident or try a new game.');
       return;
     }
-    if (desktop && !g.save() && saved) {
+    if (desktop && !g.practice && !g.save() && saved) {
       setConfirmNew(false);
       setStartError('Save failed. Continue your previous game or try again.');
       return;
     }
-    onStart(g, practice ? g.openIncidents()[0]?.id : undefined);
+    onStart(g, g.practice ? g.openIncidents()[0]?.id : undefined);
   };
 
   const items: MainMenuItem[] = [
     ...(saved ? [{ id: 'continue', label: t('Continue').toLocaleUpperCase(language), variant: 'xp' as const, action: () => onStart(saved), hint: `Resume ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` }] : []),
     {
       id: 'new',
-      label: t(confirmNew ? 'Overwrite save?' : practiceId ? 'Start practice' : 'New game').toLocaleUpperCase(language),
-      variant: confirmNew ? 'destructive' : saved ? 'default' : 'xp',
-      action: () => (saved && !confirmNew ? setConfirmNew(true) : start()),
-      hint: saved ? 'Starts over and replaces your saved game (click twice)' : 'Start your first shift',
+      label: t(confirmNew ? 'Overwrite save?' : selectedScenario ? 'Start practice' : 'New game').toLocaleUpperCase(language),
+      variant: confirmNew ? 'destructive' : saved && !selectedScenario ? 'default' : 'xp',
+      action: () => (saved && !selectedScenario && !confirmNew ? setConfirmNew(true) : start()),
+      hint: selectedScenario ? 'Opens a separate practice session' : saved ? 'Starts over and replaces your saved game (click twice)' : 'Start your first shift',
     },
-    { id: 'practice', label: t('Practice Incidents').toLocaleUpperCase(language), expanded: showPractice, variant: 'secondary', action: () => {
+    { id: 'practice', label: t('Practice Lab').toLocaleUpperCase(language), expanded: showPractice, variant: 'secondary', action: () => {
+      setConfirmNew(false);
       if (showPractice) setPracticeId('');
       setShowPractice(!showPractice);
-    }, hint: 'Choose a CCNA incident to open at the start of your next game' },
+    }, hint: 'Browse and replay troubleshooting scenarios' },
     { id: 'tutorial', label: t('Tutorial').toLocaleUpperCase(language), status: t(tutorial ? 'On' : 'Off').toLocaleUpperCase(language), variant: 'secondary', action: () => setTutorial((value) => !value), hint: 'A guided first incident - recommended for your first game' },
     {
       id: 'hints',
@@ -122,12 +124,28 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
             )}
             {showPractice && (
               <div className="mt-6 grid grid-cols-1 gap-2">
-                <label htmlFor="practice-incident">{t('First incident')}</label>
-                <select id="practice-incident" className="min-w-0 justify-self-stretch truncate" aria-describedby="practice-incident-help" value={practiceId} onChange={(e) => setPracticeId(e.target.value)}>
-                  <option value="">{t('Normal shift')}</option>
-                  {practiceOrder.map((scenario) => <option key={scenario.id} value={scenario.id}>{t(scenario.name)}</option>)}
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="field">Topic
+                    <select value={topic} onChange={(e) => { setTopic(e.target.value); setPracticeId(''); }}>
+                      <option value="">All topics</option>
+                      {practiceTopics.map((name) => <option key={name}>{name}</option>)}
+                    </select>
+                  </label>
+                  <label className="field">Difficulty
+                    <select value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setPracticeId(''); }}>
+                      <option value="">All difficulties</option>
+                      <option value="0">Foundations</option>
+                      <option value="1">Intermediate</option>
+                      <option value="2">Advanced</option>
+                    </select>
+                  </label>
+                </div>
+                <label htmlFor="practice-incident">Incident</label>
+                <select id="practice-incident" className="min-w-0 justify-self-stretch truncate" aria-describedby="practice-incident-help" value={practiceId} onChange={(e) => { setPracticeId(e.target.value); setConfirmNew(false); }}>
+                  <option value="">{visibleScenarios.length ? 'Choose an incident' : 'No matching incidents'}</option>
+                  {visibleScenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{t(scenario.name)}</option>)}
                 </select>
-                <p id="practice-incident-help" className="m-0 text-sm text-muted-foreground">{t('Choose an incident, then select Start practice.')}</p>
+                <p id="practice-incident-help" className="m-0 text-sm text-muted-foreground">Choose an incident, then select Start practice. Each lab runs separately from your career.</p>
               </div>
             )}
             {options && (

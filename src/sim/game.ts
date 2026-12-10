@@ -22,6 +22,7 @@ import { LinuxShell } from '../net/cli/linux';
 import type { Shell, SimApi } from '../net/cli/shell';
 import { WindowsShell } from '../net/cli/windows';
 import { type Device, type Flow, type Iface, isIos, makeDevice, makeIface, emptyHost } from '../net/model';
+import { snapshotPacketRoutes } from '../render/packets';
 import { buildNetwork, connect, nextMac } from '../net/topology';
 import { createEmployees, decideMinute, deskOf, type PeopleHost, planDay, rosterOf, updateMovement } from '../world/employees';
 import { buildNavGrid, buildWalls, DESKS, EQUIP_POS, type NavGrid, type WallSeg } from '../world/layout';
@@ -45,6 +46,14 @@ export interface Toast {
   body?: string;
   incidentId?: string;
   t: number;
+}
+
+export interface RecordedPacket {
+  exchange: PacketExchange;
+  t: number;
+  requestSource: string;
+  requestEnd: string;
+  replyEnd?: string;
 }
 
 export type GameEvent = { type: 'toast'; toast: Toast } | { type: 'flag'; name: string } | { type: 'incident-closed' };
@@ -131,6 +140,13 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   s: GameState;
   engine: NetEngine;
   packetExchanges: { exchange: PacketExchange; started: number }[] = [];
+  packetHistory: RecordedPacket[] = [];
+  packetReplay: { exchange: PacketExchange; started: number } | null = null;
+
+  replayPacket(record: RecordedPacket): void {
+    this.packetReplay = { exchange: record.exchange, started: performance.now() / 1000 };
+    this.touch();
+  }
 
   capturePackets<T>(action: () => T): T {
     const engine = this.engine;
@@ -148,6 +164,16 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     } finally {
       engine.onPacket = previous;
       if (traces.length) {
+        const name = (id: string | null) => id ? this.s.net.devices[id]?.name ?? id : 'Unknown device';
+        for (const exchange of traces) {
+          snapshotPacketRoutes(this.s.net, exchange);
+          this.packetHistory.push({
+            exchange, t: this.now,
+            requestSource: name(exchange.request.source), requestEnd: name(exchange.request.end),
+            replyEnd: exchange.reply ? name(exchange.reply.end) : undefined,
+          });
+        }
+        this.packetHistory = this.packetHistory.slice(-12);
         const offset = (traces.length - 1) * 0.14;
         this.packetExchanges = [
           ...this.packetExchanges.filter((trace) => started - trace.started < 5),
@@ -174,7 +200,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   lastSavedAt: number | null = null;
   private saveListeners = new Set<(ok: boolean) => void>();
 
-  constructor(state: SavedGameState, readonly demo = false) {
+  constructor(state: SavedGameState, readonly demo = false, readonly practice: ScenarioDef | null = null) {
     this.s = state;
     this.engine = new NetEngine(state.net);
     this.engine.onLog = null;
@@ -191,8 +217,8 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     }
   }
 
-  static create(seed: number, opts: { tutorial: boolean; reproducible: boolean; hintMode: 'earned' | 'free'; demo?: boolean }): Game {
-    const g = new Game(newState(seed, opts), opts.demo);
+  static create(seed: number, opts: { tutorial: boolean; reproducible: boolean; hintMode: 'earned' | 'free'; demo?: boolean; practice?: ScenarioDef }): Game {
+    const g = new Game(newState(seed, opts), opts.demo, opts.practice);
     // initial DHCP leases for every client
     for (const d of Object.values(g.s.net.devices)) if (d.host?.dhcp && d.kind !== 'server') dhcpRenew(g.engine, d.id);
     planDay(g.s, g.s.rng.people);
@@ -200,7 +226,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     g.managerMsg(w.subject, w.body, 'info');
     g.feed('Day 1 begins. Employees start arriving around 07:00.', 'info');
     if (!opts.tutorial) g.s.director.nextAt = 8 * 60 + 40;
-    g.addRequestTasks();
+    if (!g.practice) g.addRequestTasks();
     return g;
   }
 
@@ -241,6 +267,11 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   get rng(): RngState {
     return this.s.rng.incidents;
   }
+  static createPractice(seed: number, scenario: ScenarioDef, demo: boolean): Game | null {
+    const game = Game.create(seed, { tutorial: false, reproducible: true, hintMode: 'free', demo, practice: scenario });
+    return game.startPractice(scenario) ? game : null;
+  }
+
   get now(): number {
     return this.s.t;
   }
@@ -610,12 +641,12 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (mod >= 360 && mod < 361) {
       planDay(s, s.rng.people);
       if (!isWeekend(s.t)) this.feed(`Day ${day + 1} — ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day % 7]}. ${s.meetings.length} meetings scheduled.`, 'info');
-      this.addRequestTasks();
+      if (!this.practice) this.addRequestTasks();
     }
     // Give older saves their first shift checks when resumed during the workday.
-    if (mod < 1110) this.addWorkOrders(day);
+    if (!this.practice && mod < 1110) this.addWorkOrders(day);
     // night power blip (no UPS): reboots a switch and discards unsaved config
-    if (mod >= 133 && mod < 134 && day >= 1 && !this.hasUpgrade('ups') && chance(s.rng.misc, 0.25)) this.powerBlip();
+    if (!this.practice && mod >= 133 && mod < 134 && day >= 1 && !this.hasUpgrade('ups') && chance(s.rng.misc, 0.25)) this.powerBlip();
     // devices finishing boot need a recompute
     for (const d of Object.values(s.net.devices)) {
       if (d.bootUntil > 0 && d.bootUntil <= s.t && d.bootUntil > s.t - 1.01) this.invalidate();
@@ -651,7 +682,12 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     // DHCP clients
     for (const d of Object.values(s.net.devices)) if (d.host?.dhcp) dhcpClientTick(e, d);
     // traffic & counters
+    if (s.protectedBackupUntil !== undefined && s.t >= s.protectedBackupUntil) {
+      this.removeFlows((flow) => flow.id === 'shift-backup');
+      s.protectedBackupUntil = undefined;
+    }
     e.minuteTick(this.userFlows());
+    if (!this.practice && !this.demo && mod % 5 === 0) this.observeUpgradeResults();
     // health (staggered every 2 minutes)
     this.evalHealth();
     // productivity
@@ -659,6 +695,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     // incidents
     this.directorTick();
     this.incidentTick();
+    if (!this.practice && !this.demo) this.sendLinkedReports();
     this.tasksTick();
     // guest Wi-Fi churn keeps DHCP pools realistic
     if (!isWeekend(s.t) && mod > 480 && mod < 1080 && chance(s.rng.misc, 0.04)) this.guestLease();
@@ -669,7 +706,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     }
     if (mod % 10 === 0) this.staffInboxTick(day, mod);
     // daily report
-    if (mod >= 1110 && s.lastDailyReport !== day && !isWeekend(s.t)) this.dailyReport();
+    if (!this.practice && mod >= 1110 && s.lastDailyReport !== day && !isWeekend(s.t)) this.dailyReport();
     this.touch();
   }
 
@@ -989,7 +1026,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       }
       return;
     }
-    if (isWeekend(now)) return;
+    if (this.practice || isWeekend(now)) return;
     const active = this.activeIncidents();
     // night-time security event (at most one per night, from day 2)
     if (!this.demo && day >= 1 && s.director.nightSecurityDay !== day && (mod > 1170 || mod < 330) && active.length === 0) {
@@ -1011,6 +1048,11 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       s.director.nextAt = now + 15;
       return;
     }
+    if (!this.demo && day % 7 === 2 && mod >= 630 && mod <= 720 && s.director.linkedShiftDay !== day &&
+      active.length === 0 && this.startLinkedShift(day)) {
+      s.director.nextAt = now + 90;
+      return;
+    }
     const hasP1 = active.some((i) => i.severity === 1);
     const hasSec = active.some((i) => i.security);
     const cands = (this.demo ? DEMO_SCENARIOS : SCENARIOS).filter(
@@ -1019,6 +1061,67 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const spawned = this.spawnScheduledScenario(cands);
     const difficulty = day === 0 ? 1.35 : day === 1 ? 1.1 : day === 2 ? 0.95 : 0.85;
     s.director.nextAt = now + range(s.rng.incidents, 65, 130) * difficulty + (spawned?.security ? 25 : 0);
+  }
+
+
+  private startLinkedShift(day: number): boolean {
+    const s = this.s;
+    if (s.net.flows.some((flow) => flow.kind === 'backup')) return false;
+    if (s.net.backupRateLimit) {
+      s.protectedBackupUntil = this.now + 25;
+      this.addFlow({
+        id: 'shift-backup', src: 'srv-backup', dstIp: '34.117.59.81', proto: 'tcp', port: 443,
+        mbps: s.net.ispMbps * 0.97, label: 'Scheduled full snapshot', kind: 'backup',
+      });
+    } else {
+      const incident = this.spawnScenario(scenarioById('backup-congestion')!, { delay: 0 });
+      if (!incident) return false;
+      incident.data.linkedShift = true;
+    }
+    s.director.linkedShiftDay = day;
+    return true;
+  }
+
+  private sendLinkedReports(): void {
+    const incident = this.openIncidents().find((inc) => inc.data.linkedShift === true && inc.fixedSince === null);
+    if (!incident || incident.reportedAt === null) return;
+    const reports = [
+      { from: 'd-ksato', subject: 'Client calls keep freezing', body: 'Our remote design review keeps cutting out. The design files on the office share still open.' },
+      { from: 'e-mchen', subject: 'Uploads barely move', body: 'A build upload to our cloud service is crawling. Internal Git responds as usual.' },
+      { from: 'f-epetrova', subject: 'Cloud portal too slow to submit', body: 'The supplier portal keeps timing out during approval. The internal finance application still works.' },
+    ];
+    const index = Number(incident.data.linkedReports ?? 0);
+    const report = reports[index];
+    if (!report || this.now - incident.reportedAt < 2 + index * 8) return;
+    this.addEmail({ ...report, fromName: rosterOf(report.from).name, kind: 'report', incidentId: incident.id });
+    incident.data.linkedReports = index + 1;
+  }
+
+  private observeUpgradeResults(): void {
+    const s = this.s;
+    const day = dayIndex(s.t);
+    if (s.lastDailyReport === day) return;
+    const results = s.shiftUpgradeResults ??= [];
+    const record = (id: string, detail: string) => {
+      if (results.some((result) => result.id === id && dayIndex(result.t) === day)) return;
+      results.push({ id, detail, t: s.t });
+    };
+    const limit = s.net.backupRateLimit;
+    const backup = s.net.flows.find((flow) => flow.kind === 'backup' && flow.blockedAt === null);
+    if (limit && backup && this.engine.isUp(backup.src) && backup.mbps > s.net.ispMbps * limit && this.engine.wanUtil() < 0.85) {
+      record('backup-limit', 'Capped a full backup at ' + Math.round(s.net.ispMbps * limit) + ' Mb/s. WAN usage stayed below 85% at the time of the check.');
+    }
+    const uplink = s.incidents.find((inc) => inc.status === 'open' && inc.scenario === 'uplink-failure');
+    if (uplink?.data.redundant && !uplink.data.upgradeObserved && uplink.fixedSince === null &&
+      this.engine.iface('sw-eng', 'GigabitEthernet1/1/1')?.hwFault === 'dead' &&
+      this.engine.checkService('pc-eng-02', 'git.corp.local', 'tcp', 443).ok) {
+      uplink.data.upgradeObserved = true;
+      record('redundant-uplinks', 'Engineering reached internal Git while the primary uplink was down.');
+    }
+    if (s.net.ispOutage && s.net.lteBackup && !results.some((result) => result.id === 'lte-backup' || result.id === 'lte-150') &&
+      this.engine.roundTrip('noc-pc', '8.8.8.8', 'icmp', 0, false).ok) {
+      record(this.hasUpgrade('lte-150') ? 'lte-150' : 'lte-backup', 'A public connectivity check passed over the standby WAN during the primary ISP outage.');
+    }
   }
 
   private spawnScheduledScenario(candidates: ScenarioDef[], restartCycleOnRepeat = true): Incident | null {
@@ -1050,7 +1153,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   }
 
   private detectCollateral(): void {
-    if (this.demo) return;
+    if (this.demo || this.practice) return;
     const s = this.s;
     if (s.t < s.director.collateralCooldown) return;
     const unexplained: string[] = [];
@@ -1137,7 +1240,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
         }
       }
     }
-    if (s.satisfaction <= 0 && !s.gameOver && !s.sandboxMode) {
+    if (!this.practice && s.satisfaction <= 0 && !s.gameOver && !s.sandboxMode) {
       s.gameOver = true;
       s.speed = 0;
       this.minuteAcc = 0;
@@ -1237,6 +1340,10 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
         recovery: verified ? 25 : 0,
       };
       score += Object.values(report.points).reduce((total, points) => total + points, 0);
+    }
+    if (verified && inc.data.linkedShift) {
+      score += 50;
+      inc.timeline.push({ t: s.t, msg: 'Shared cause verified for the linked shift (+50 points)' });
     }
     inc.payout = this.budgetAward(({ 1: 300, 2: 230, 3: 170, 4: 120 })[inc.severity] * (verified ? 1 : 0.55));
     s.budget += inc.payout;
@@ -1848,9 +1955,15 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     s.budget += allowance;
     if (this.hasUpgrade('noc-coaching')) s.hintTokens++;
     s.satisfaction = Math.max(0, Math.min(100, s.satisfaction + Math.max(-5, Math.min(5, (avg - 80) / 4))));
-    s.days.push({ day, avgProductivity: Math.round(avg), incidentsResolved: resolved, incidentsOpen: open, slaBreaches: breaches, allowance, score: s.score });
+    const upgradeResults = s.shiftUpgradeResults?.filter((result) => dayIndex(result.t) === day) ?? [];
+    s.shiftUpgradeResults = [];
+    s.days.push({ day, avgProductivity: Math.round(avg), incidentsResolved: resolved, incidentsOpen: open, slaBreaches: breaches, allowance, score: s.score, upgradeResults });
     const tone = avg >= 90 ? 'Great day.' : avg >= 75 ? 'Solid day overall.' : avg >= 60 ? 'A rough day — people lost a lot of time.' : 'That was a bad day for the business.';
     this.managerMsg(`Day ${day + 1} wrap-up`, `${tone}\n\n• Average productivity: ${Math.round(avg)}%\n• Incidents resolved today: ${resolved}${breaches ? ` (${breaches} breached SLA)` : ''}\n• Still open: ${open}\n• Tomorrow's IT allowance: +${money(allowance)}\n\nBudget is now ${money(s.budget)}.${s.satisfaction < 35 ? "\n\nI'll be honest — I'm worried. We need fewer outages." : ''}\n\n— Dana`, 'budget');
+    if (upgradeResults.length) {
+      const details = upgradeResults.map((result) => (SHOP.find((item) => item.id === result.id)?.name ?? result.id) + ': ' + result.detail);
+      this.managerMsg('Upgrade results for day ' + (day + 1), details.join('\n\n'), 'info');
+    }
     this.flag('day-ended');
   }
 
@@ -1909,7 +2022,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
 
   /** Writes the desktop autosave file. */
   save(): boolean {
-    if (!desktop) return false;
+    if (!desktop || this.practice) return false;
     let ok = false;
     try {
       ok = desktop.writeSave(this.serialize());

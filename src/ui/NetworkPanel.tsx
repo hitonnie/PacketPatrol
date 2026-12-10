@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fmtClock, fmtDay } from '../core/time';
 import { BRANCH } from '../net/branch';
 import type { Device } from '../net/model';
 import { SUBNETS } from '../net/topology';
@@ -247,9 +248,38 @@ function IpPlan() {
   );
 }
 
+
+function PacketReplay() {
+  const { game, setUi, fitOffice } = useUi();
+  return (
+    <div className="drawer-body">
+      {game.packetHistory.length === 0 && <p className="muted">Run a ping, traceroute, or ticket probe to record traffic.</p>}
+      {game.packetHistory.slice().reverse().map((record, index) => (
+        <article className="card mb-2" key={game.packetHistory.length - index}>
+          <div className="row wrap">
+            <b className="grow">{record.requestSource} to {record.requestEnd}</b>
+            <span className="muted">{fmtDay(record.t)} {fmtClock(record.t)}</span>
+          </div>
+          <dl className="kv">
+            <dt>Request</dt>
+            <dd>{record.exchange.request.failed ? 'Stopped at ' : 'Reached '}{record.requestEnd}</dd>
+            <dt>Reply</dt>
+            <dd>{record.replyEnd ? (record.exchange.reply?.failed ? 'Stopped at ' : 'Reached ') + record.replyEnd : 'No reply recorded'}</dd>
+          </dl>
+          <button type="button" className="btn small" onClick={() => {
+            game.replayPacket(record);
+            fitOffice();
+            setUi((state) => ({ ...state, drawer: null, packets: 'mine' }));
+          }}><Icon name="play" size={16} /> Replay on map</button>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export function NetworkPanel() {
   const { t } = useLanguage();
-  const [tab, setTab] = useState<'devices' | 'topology' | 'ip'>('devices');
+  const [tab, setTab] = useState<'devices' | 'topology' | 'ip' | 'packets'>('devices');
   return (
     <>
       <div className="tabs" role="tablist">
@@ -262,9 +292,11 @@ export function NetworkPanel() {
         <button className="tab" role="tab" aria-selected={tab === 'ip'} onClick={() => setTab('ip')}>
           {t('IP plan')}
         </button>
+        <button className="tab" role="tab" aria-selected={tab === 'packets'} onClick={() => setTab('packets')}>Packet Replay</button>
       </div>
       {tab === 'devices' && <Devices />}
       {tab === 'topology' && <Topology />}
+      {tab === 'packets' && <PacketReplay />}
       {tab === 'ip' && <IpPlan />}
     </>
   );

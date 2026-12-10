@@ -1,7 +1,9 @@
 import { useLanguage } from './Language';
 import { useState } from 'react';
 import { XpBar } from '@/components/ui/8bit-xp-bar';
+import { AudioSettings } from './AudioSettings';
 import { money } from '../core/money';
+import { randomSeed } from '../core/rng';
 import { AUTOSAVE_MS, desktop } from '../core/platform';
 import { dayIndex, fmtClock, fmtDay } from '../core/time';
 import { SHOP } from '../content/shop';
@@ -471,6 +473,12 @@ function Feed() {
 function Settings() {
   const { t } = useLanguage();
   const { game, restart, setUi } = useUi();
+  const retryPractice = (seed: number) => {
+    if (!game.practice) return;
+    const next = Game.createPractice(seed, game.practice, game.demo);
+    if (next) restart(next);
+    else setGameMenuError('The practice incident failed to restart.');
+  };
   const st = game.s.settings;
   const [seed, setSeed] = useState('');
   const [repro, setRepro] = useState(false);
@@ -514,7 +522,8 @@ function Settings() {
       <button className="btn small" onClick={() => setUi((u) => ({ ...u, showShortcuts: true, drawer: null }))}>
         <Icon name="info" size={16} /> {t('Keyboard shortcuts')}
       </button>
-      {desktop ? (
+      <AudioSettings />
+      {game.practice ? <p className="muted">Practice Lab sessions end when you leave the lab.</p> : desktop ? (
         <>
           <div className="section-title">{t('Save')}</div>
           <div className="row">
@@ -542,6 +551,13 @@ function Settings() {
       ) : (
         <p className="muted">{t('Refreshing the page resets your progress.')}</p>
       )}
+      {game.practice ? (
+        <div className="row wrap">
+          <ConfirmButton confirmLabel="Click again to retry" onConfirm={() => retryPractice(game.s.seed)}>Retry same incident</ConfirmButton>
+          <ConfirmButton confirmLabel="Click again to randomize" onConfirm={() => retryPractice(randomSeed())}>New fault variation</ConfirmButton>
+          <button className="btn" onClick={() => restart()}>Title screen</button>
+        </div>
+      ) : <>
       <div className="section-title">{t('New game')}</div>
       <div className="muted" style={{ fontSize: 14.5 }}>
         Current seed: <span className="mono">{game.s.seed}</span>
@@ -585,6 +601,7 @@ function Settings() {
           </ConfirmButton>
         )}
       </div>
+      </>}
       {gameMenuError && <p className="tone-warn" role="alert">{t(gameMenuError)}</p>}
     </div>
   );

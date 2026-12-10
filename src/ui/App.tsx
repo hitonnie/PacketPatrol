@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { gameAudio } from '../audio/audio';
 import { AUTOSAVE_MS, desktop } from '../core/platform';
 import type { Camera } from '../render/renderer';
 import { Game } from '../sim/game';
@@ -17,6 +18,18 @@ import { Tutorial } from './Tutorial';
 import { fitDeviceWindow } from './windowBounds';
 
 export function App() {
+  useEffect(() => {
+    const updateVisibility = () => gameAudio.setForeground(!document.hidden);
+    updateVisibility();
+    document.addEventListener('pointerdown', gameAudio.unlock, true);
+    document.addEventListener('keydown', gameAudio.unlock, true);
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () => {
+      document.removeEventListener('pointerdown', gameAudio.unlock, true);
+      document.removeEventListener('keydown', gameAudio.unlock, true);
+      document.removeEventListener('visibilitychange', updateVisibility);
+    };
+  }, []);
   return (
     <PcGate>
       <Screens />
@@ -27,6 +40,16 @@ export function App() {
 function Screens() {
   const [session, setSession] = useState<{ game: Game; incidentId?: string } | null>(null);
   const [gen, setGen] = useState(0);
+  const game = session?.game;
+  useEffect(() => {
+    if (!game) {
+      gameAudio.setOffice(false);
+      return;
+    }
+    const updateOffice = () => gameAudio.setOffice(true, game.s.employees.filter((staff) => staff.present).length);
+    updateOffice();
+    return game.subscribe(updateOffice);
+  }, [game]);
   if (!session) return <StartScreen onStart={(game, incidentId) => { setSession({ game, incidentId }); setGen((n) => n + 1); }} />;
   return (
     <GameScreen
@@ -34,7 +57,7 @@ function Screens() {
       game={session.game}
       initialIncidentId={session.incidentId}
       restart={(g) => {
-        setSession(g ? { game: g } : null);
+        setSession(g ? { game: g, incidentId: g.practice ? g.openIncidents()[0]?.id : undefined } : null);
         setGen((n) => n + 1);
       }}
     />
@@ -73,7 +96,7 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
   const autosaveActive = useRef(true);
   const setUi = useCallback((fn: (u: UiState) => UiState) => setUiState(fn), []);
   const switchGame = useCallback((next?: Game) => {
-    if (desktop && !next && !game.save()) return false;
+    if (desktop && !game.practice && !next && !game.save()) return false;
     autosaveActive.current = false;
     restart(next);
     return true;
@@ -229,7 +252,7 @@ function GameScreen({ game, initialIncidentId, restart }: { game: Game; initialI
   }, [game]);
 
   useEffect(() => {
-    if (!desktop) return;
+    if (!desktop || game.practice) return;
     const save = () => {
       if (autosaveActive.current) game.save();
     };

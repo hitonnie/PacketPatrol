@@ -141,6 +141,12 @@ export interface ManagerMsg {
   read: boolean;
 }
 
+export interface UpgradeResult {
+  id: string;
+  detail: string;
+  t: number;
+}
+
 export interface DaySummary {
   day: number;
   avgProductivity: number;
@@ -149,6 +155,7 @@ export interface DaySummary {
   slaBreaches: number;
   allowance: number;
   score: number;
+  upgradeResults?: UpgradeResult[];
 }
 
 export interface FeedItem {
@@ -177,7 +184,7 @@ export interface GameState {
   employees: EmployeeState[];
   meetings: Meeting[];
   incidents: Incident[];
-  director: { nextAt: number; lastScenarios: string[]; cycleSeen?: string[]; nightSecurityDay: number; counter: number; collateralCooldown: number };
+  director: { nextAt: number; lastScenarios: string[]; cycleSeen?: string[]; linkedShiftDay?: number; nightSecurityDay: number; counter: number; collateralCooldown: number };
   inbox: Email[];
   tasks: Task[];
   budget: number;
@@ -201,5 +208,7 @@ export interface GameState {
   stats: { resolved: number; breaches: number; commands: number; hintsUsed: number; securityResolved: number };
   lastDailyReport: number;
   lastWorkOrderDay?: number;
+  protectedBackupUntil?: number;
+  shiftUpgradeResults?: UpgradeResult[];
   ispRestoreAt: number;
 }

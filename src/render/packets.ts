@@ -1,4 +1,4 @@
-import type { PacketLeg } from '../net/engine';
+import type { PacketExchange, PacketLeg } from '../net/engine';
 import type { NetState, Point } from '../net/model';
 import type { Game } from '../sim/game';
 import { cachedRoute } from './cables';
@@ -24,7 +24,7 @@ function packetRoute(net: NetState, leg: PacketLeg): PacketRoute {
   const points: Point[] = [];
   const addDevice = (id: string) => {
     const device = net.devices[id];
-    if (device) points.push(device.pos);
+    if (device) points.push({ ...device.pos });
   };
   let current = leg.source;
   if (leg.viaWireless) {
@@ -52,7 +52,7 @@ function packetRoute(net: NetState, leg: PacketLeg): PacketRoute {
     if (last) length += Math.hypot(point.x - last.x, point.y - last.y);
     return length;
   });
-  const route = { points, lengths, length };
+  const route = { points: points.map((point) => ({ ...point })), lengths, length };
   paths.set(leg, route);
   return route;
 }
@@ -82,23 +82,47 @@ function dot(ctx: CanvasRenderingContext2D, point: Point, radius: number, color:
   ctx.fill();
 }
 
-function drawLeg(ctx: CanvasRenderingContext2D, leg: PacketLeg, route: PacketRoute, age: number, duration: number, color: string, reduced: boolean, scale: number): void {
+function drawLeg(ctx: CanvasRenderingContext2D, leg: PacketLeg, route: PacketRoute, age: number, duration: number, color: string, reduced: boolean, scale: number, highlighted: boolean): void {
   if (!route.points.length || age < 0) return;
   const progress = reduced ? 1 : Math.min(1, age / duration);
+  const point = pointAt(route, progress);
+  const packetColor = leg.failed && progress === 1 ? DROP : color;
+  if (highlighted) {
+    ctx.save();
+    // Gaps in the reply leave the request visible when they share a path.
+    if (color === REPLY) ctx.setLineDash([10 * scale, 9 * scale]);
+    ctx.strokeStyle = '#0c1220';
+    ctx.lineWidth = 8 * scale;
+    stroke(ctx, route.points);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4 * scale;
+    stroke(ctx, route.points);
+    ctx.restore();
+
+    dot(ctx, point, 10 * scale, '#0c1220');
+    dot(ctx, point, 7.5 * scale, packetColor);
+    dot(ctx, point, 3 * scale, '#ffffff');
+    return;
+  }
   ctx.strokeStyle = color;
   ctx.lineWidth = 2.2 * scale;
   ctx.globalAlpha *= 0.56;
   stroke(ctx, route.points);
   ctx.globalAlpha /= 0.56;
-  const point = pointAt(route, progress);
   dot(ctx, point, 5 * scale, '#192334');
-  dot(ctx, point, 3.4 * scale, leg.failed && progress === 1 ? DROP : color);
+  dot(ctx, point, 3.4 * scale, packetColor);
+}
+
+export function snapshotPacketRoutes(net: NetState, exchange: PacketExchange): void {
+  packetRoute(net, exchange.request);
+  if (exchange.reply) packetRoute(net, exchange.reply);
 }
 
 export function drawPackets(ctx: CanvasRenderingContext2D, game: Game, mode: PacketMode, reduced: boolean, time: number, zoom: number): void {
   if (mode === 'off') return;
   const net = game.s.net;
   const scale = 1 / zoom;
+  const highlighted = mode === 'mine';
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -121,17 +145,19 @@ export function drawPackets(ctx: CanvasRenderingContext2D, game: Game, mode: Pac
     }
   }
 
-  for (const { exchange, started } of game.packetExchanges) {
+  const replay = game.packetReplay;
+  const traces = replay && time - replay.started < 5 ? [replay] : game.packetExchanges;
+  for (const { exchange, started } of traces) {
     const age = time - started;
     if (age < 0 || age >= 5) continue;
     const request = packetRoute(net, exchange.request);
     const transit = Math.max(0.6, Math.min(2.25, request.length / 450));
     ctx.globalAlpha = Math.min(1, 5 - age);
-    drawLeg(ctx, exchange.request, request, age, transit, REQUEST, reduced, scale);
+    drawLeg(ctx, exchange.request, request, age, transit, REQUEST, reduced, scale, highlighted);
     if (exchange.reply && (reduced || age >= transit)) {
       const reply = packetRoute(net, exchange.reply);
       drawLeg(ctx, exchange.reply, reply, reduced ? age : age - transit,
-        Math.max(0.6, Math.min(2.25, reply.length / 450)), REPLY, reduced, scale);
+        Math.max(0.6, Math.min(2.25, reply.length / 450)), REPLY, reduced, scale, highlighted);
     }
   }
   ctx.restore();

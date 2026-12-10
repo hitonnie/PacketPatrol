@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button as MapButton } from '@/components/ui/button-1';
 import { money } from '../core/money';
+import { SHOP } from '../content/shop';
 import { fmtClock } from '../core/time';
 import type { Toast } from '../sim/game';
 import { NOC_VIEW } from '../world/layout';
@@ -292,6 +293,14 @@ export function DayModal() {
           <dt>Score</dt>
           <dd>{d.score.toLocaleString()}</dd>
         </dl>
+        {!!d.upgradeResults?.length && (
+          <section>
+            <h3>Upgrade results</h3>
+            <ul>{d.upgradeResults.map((result) => (
+              <li key={result.id}><b>{SHOP.find((item) => item.id === result.id)?.name ?? result.id}</b> {result.detail}</li>
+            ))}</ul>
+          </section>
+        )}
         <p className="muted" style={{ fontSize: 15 }}>
           Tip: evenings are a good time to save configs, finish requests in Tasks and spend budget in the Shop. Security incidents can still happen overnight.
         </p>

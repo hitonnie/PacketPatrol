@@ -196,7 +196,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     // initial DHCP leases for every client
     for (const d of Object.values(g.s.net.devices)) if (d.host?.dhcp && d.kind !== 'server') dhcpRenew(g.engine, d.id);
     planDay(g.s, g.s.rng.people);
-    const w = managerWelcome();
+    const w = managerWelcome(g.s.budget);
     g.managerMsg(w.subject, w.body, 'info');
     g.feed('Day 1 begins. Employees start arriving around 07:00.', 'info');
     if (!opts.tutorial) g.s.director.nextAt = 8 * 60 + 40;

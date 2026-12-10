@@ -774,6 +774,20 @@ html:not([lang='en']) :is(.app .btn, .app .tab, .app .chip, .app .section-title,
 .inbox-actions { margin-block: 10px; }
 .inbox-body { border-top: 1px solid var(--border); padding-top: 12px; font: 15px/1.6 var(--font); overflow-wrap: anywhere; white-space: pre-wrap; }
 
+.manager-messages { margin-top: 20px; font-family: var(--font); }
+.manager-messages h3 { margin: 0 0 10px; font-size: 17px; font-weight: 800; }
+.manager-message-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.manager-message { overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.manager-message[data-current='true'] { border-inline-start: 3px solid var(--accent-ink); }
+.manager-message-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; width: 100%; padding: 12px 14px; border: 0; background: transparent; text-align: start; cursor: pointer; }
+.manager-message-heading:hover { background: var(--panel-3); }
+.manager-message-heading:focus-visible { outline-offset: -3px; }
+.manager-message-subject { min-width: 0; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+.manager-message[data-kind='escalation'] .manager-message-subject { color: var(--crit); }
+.manager-message[data-kind='praise'] .manager-message-subject { color: var(--good); }
+.manager-message-time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.manager-message-body { border-top: 1px solid var(--border); padding: 11px 14px 15px; color: var(--text); font: 15px/1.6 var(--font); white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .drawer-split input[type='search'] {
   min-width: 0;
 }

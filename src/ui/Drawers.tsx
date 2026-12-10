@@ -404,22 +404,24 @@ function Manager() {
           </table>
         </>
       )}
-      <div className="section-title">Messages from Dana</div>
-      <div style={{ display: 'grid', gap: 6 }}>
-        {msgs.map((m) => (
-          <button key={m.id} className="btn ghost" style={{ display: 'block', textAlign: 'left', whiteSpace: 'normal', background: cur?.id === m.id ? 'var(--sel)' : undefined, border: '2px solid var(--border)', boxShadow: 'none' }} onClick={() => setSel(m.id)}>
-            <div className="row">
-              <b className="grow" style={{ color: m.kind === 'escalation' ? '#ff6b6b' : m.kind === 'praise' ? '#5ee08a' : undefined }}>
-                {m.subject}
-              </b>
-              <span className="dim mono" style={{ fontSize: 12.5 }}>
-                D{dayIndex(m.t) + 1} {fmtClock(m.t)}
-              </span>
-            </div>
-            {cur?.id === m.id && <div style={{ whiteSpace: 'pre-wrap', marginTop: 6, lineHeight: 1.5, fontSize: 15 }}>{m.body}</div>}
-          </button>
-        ))}
-      </div>
+      <section className="manager-messages" aria-labelledby="manager-messages-title">
+        <h3 id="manager-messages-title">Messages from Dana</h3>
+        <ul className="manager-message-list">
+          {msgs.map((message) => {
+            const current = cur?.id === message.id;
+            return (
+              <li key={message.id} className="manager-message" data-current={current} data-kind={message.kind}>
+                <button type="button" className="manager-message-heading" aria-current={current ? 'true' : undefined}
+                  onClick={() => setSel(message.id)}>
+                  <span className="manager-message-subject">{message.subject}</span>
+                  <span className="manager-message-time">Day {dayIndex(message.t) + 1} · {fmtClock(message.t)}</span>
+                </button>
+                {current && <div className="manager-message-body">{message.body}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </div>
   );
 }

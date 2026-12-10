@@ -413,11 +413,6 @@ label.field {
   gap: 3px;
   margin-inline: 3px;
 }
-.topbar-controls .topbar-menu {
-  gap: 5px;
-  padding-inline: 8px;
-  white-space: nowrap;
-}
 .topbar-controls .shift-status-toggle {
   display: none;
 }
@@ -1466,7 +1461,7 @@ table.grid tr.sel td {
   }
 }
 @media (max-width: 650px) {
-  :is(.topbar-menu, .autosave) span {
+  .autosave span {
     display: none;
   }
 }
@@ -1487,11 +1482,11 @@ table.grid tr.sel td {
 @media (max-width: 500px) {
   .topbar-controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     row-gap: 5px;
   }
   .topbar-actions {
-    grid-area: 1 / 2;
+    grid-area: 1 / 3;
   }
   .speed-group {
     grid-column: 1 / -1;

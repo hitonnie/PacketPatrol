@@ -63,6 +63,17 @@ export function TopBar() {
       }
     }}>
       <div className="topbar-controls">
+        <button
+          type="button"
+          className="btn ghost topbar-menu"
+          onClick={() => {
+            if (!restart()) game.toast({ kind: 'bad', title: 'Save failed. Your current game is still open.' });
+          }}
+          aria-label="Main menu"
+          title={desktop ? 'Save and return to the main menu' : 'Main menu'}
+        >
+          <Icon name="door" size={20} />
+        </button>
         <div className="clock">
           <Icon name={night ? 'moon' : 'sun'} size={22} style={{ color: night ? '#c7d2fe' : 'var(--gold)' }} title={t(night ? 'Night' : 'Day')} />
           <div className="stat">
@@ -87,18 +98,6 @@ export function TopBar() {
             <Icon name="list" size={19} />
           </button>
           {desktop && <AutosaveBadge />}
-          <button
-            type="button"
-            className="btn ghost topbar-menu"
-            onClick={() => {
-              if (!restart()) game.toast({ kind: 'bad', title: 'Save failed. Your current game is still open.' });
-            }}
-            aria-label="Main menu"
-            title={desktop ? 'Save and return to the main menu' : 'Main menu'}
-          >
-            <Icon name="arrowLeft" size={19} />
-            <span>Main menu</span>
-          </button>
           <button className="btn ghost topbar-settings" onClick={() => { setStatusOpen(false); setDrawer('settings'); }} aria-label={t('Settings & game')} title={t('Settings & game')}>
             <Icon name="settings" size={19} />
           </button>

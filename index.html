@@ -123,43 +123,102 @@
         </div>
 
         <div class="gallery-grid">
-          <figure class="gallery-main">
-            <a class="gallery-open" href="./assets/cabling.webp" id="gallery-open" aria-label="Enlarge Wired connections screenshot">
-              <img id="gallery-image" src="./assets/cabling.webp" alt="The in-game map with CORE-SW1 selected and copper and fibre routes traced across the office." width="1600" height="900" loading="lazy">
-              <span class="enlarge-label"><span class="icon icon-expand" aria-hidden="true"></span> Enlarge</span>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/topology.webp" aria-label="Enlarge Network topology screenshot">
+              <img src="./assets/topology.webp" alt="Packet Patrol’s logical topology with the ISP, firewall, core and office switches." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
             </a>
-            <figcaption class="gallery-caption" aria-live="polite">
-              <strong id="gallery-label">Wired connections</strong>
-              <span id="gallery-description">Follow copper and fibre links with the core switch selected.</span>
+            <figcaption class="gallery-caption">
+              <strong>Network topology</strong>
+              <span>Trace the ISP, firewall, core and access switches in one view.</span>
             </figcaption>
           </figure>
-
-          <div class="gallery-thumbs" role="group" aria-label="Choose a gameplay screenshot">
-            <a class="gallery-thumb" href="./assets/cabling.webp" aria-current="true" data-title="Wired connections" data-description="Follow copper and fibre links with the core switch selected." data-alt="The in-game map with CORE-SW1 selected and copper and fibre routes traced across the office.">
-              <img src="./assets/cabling.webp" alt="" width="1600" height="900" loading="lazy">
-              <span>Wired connections</span>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/manual.webp" aria-label="Enlarge Manual & runbook screenshot">
+              <img src="./assets/manual.webp" alt="Packet Patrol’s searchable runbook open to VLAN trunk troubleshooting." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
             </a>
-            <a class="gallery-thumb" href="./assets/wifi.webp" data-title="Wi-Fi coverage" data-description="Compare signal ranges and channels across the office." data-alt="The in-game floor plan with colour-coded Wi-Fi coverage circles and channel labels.">
-              <img src="./assets/wifi.webp" alt="" width="1600" height="900" loading="lazy">
-              <span>Wi-Fi coverage</span>
+            <figcaption class="gallery-caption">
+              <strong>Manual &amp; runbook</strong>
+              <span>Look up commands, compare symptoms and pin a reference while you work.</span>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/firewall.webp" aria-label="Enlarge Firewall configuration screenshot">
+              <img src="./assets/firewall.webp" alt="The FW-EDGE terminal showing firewall access lists and rule order." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
             </a>
-            <a class="gallery-thumb" href="./assets/terminal.webp" data-title="Windows CLI" data-description="Run ipconfig /all on NOC-PC to check its IP address, subnet mask, and default gateway." data-alt="The in-game NOC-PC terminal showing the ipconfig /all command and its network configuration output.">
-              <img src="./assets/terminal.webp" alt="" width="1600" height="900" loading="lazy">
-              <span>Windows CLI</span>
+            <figcaption class="gallery-caption">
+              <strong>Firewall configuration</strong>
+              <span>Inspect the firewall’s access rules and verify an approved traffic path.</span>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/inbox.webp" aria-label="Enlarge Incident inbox screenshot">
+              <img src="./assets/inbox.webp" alt="The incident inbox with a selected user report and actions to open the incident." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
             </a>
-            <a class="gallery-thumb" href="./assets/switch-vlan.webp" data-title="Switch CLI" data-description="Create VLAN 120, name it TRAINING, and assign an access port on SW-ENG." data-alt="The SW-ENG switch CLI showing VLAN 120 named TRAINING, an access port assigned to the VLAN, and the result of show vlan brief.">
-              <img src="./assets/switch-vlan.webp" alt="" width="1600" height="900" loading="lazy">
-              <span>Switch CLI</span>
+            <figcaption class="gallery-caption">
+              <strong>Incident inbox</strong>
+              <span>Review user reports and jump straight to the incident or the affected computer.</span>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/cabling.webp" aria-label="Enlarge Wired connections screenshot">
+              <img src="./assets/cabling.webp" alt="The office map with the core switch selected and its physical cable paths visible." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
             </a>
-          </div>
+            <figcaption class="gallery-caption">
+              <strong>Wired connections</strong>
+              <span>Follow copper and fibre links across the office.</span>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/terminal.webp" aria-label="Enlarge Windows CLI screenshot">
+              <img src="./assets/terminal.webp" alt="The NOC-PC terminal showing Windows IP configuration." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
+            </a>
+            <figcaption class="gallery-caption">
+              <strong>Windows CLI</strong>
+              <span>Check a workstation’s address, gateway and DNS settings with ipconfig.</span>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/switch-vlan.webp" aria-label="Enlarge Switch CLI screenshot">
+              <img src="./assets/switch-vlan.webp" alt="The SW-ENG terminal showing a training VLAN and its assigned port." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
+            </a>
+            <figcaption class="gallery-caption">
+              <strong>Switch CLI</strong>
+              <span>Create a VLAN, assign an access port and verify the switch configuration.</span>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <a class="gallery-open" href="./assets/wifi.webp" aria-label="Enlarge Wi-Fi coverage screenshot">
+              <img src="./assets/wifi.webp" alt="The office map with Wi-Fi coverage zones and channel labels." width="1600" height="900" loading="lazy" decoding="async">
+              <span class="enlarge-label" aria-hidden="true"><span class="icon icon-expand"></span></span>
+            </a>
+            <figcaption class="gallery-caption">
+              <strong>Wi-Fi coverage</strong>
+              <span>Compare access point signal ranges and channels.</span>
+            </figcaption>
+          </figure>
         </div>
 
-        <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title">
+        <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title" aria-describedby="lightbox-caption">
           <div class="lightbox-bar">
             <strong id="lightbox-title"></strong>
-            <form method="dialog"><button class="button button-small button-outline" type="submit">Close</button></form>
+            <form method="dialog"><button class="button button-small button-outline" type="submit" autofocus>Close</button></form>
           </div>
           <img id="lightbox-image" alt="" width="1600" height="900">
+          <div class="lightbox-bar lightbox-footer">
+            <button class="button button-small button-outline" id="lightbox-prev" type="button">Previous</button>
+            <div class="lightbox-caption">
+              <span id="lightbox-caption"></span>
+              <span id="lightbox-position" aria-live="polite"></span>
+            </div>
+            <button class="button button-small button-outline" id="lightbox-next" type="button">Next</button>
+          </div>
         </dialog>
       </div>
     </section>

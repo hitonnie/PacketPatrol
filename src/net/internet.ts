@@ -27,6 +27,12 @@ export const INTERNET_HOSTS: InternetHost[] = [
   { name: 'img-cdn-static.top', ip: '91.92.248.13', tcp: [443, 8080], udp: [], icmp: false, malicious: true },
 ];
 
+/** Upstream quality varies over a short cycle while the provider fault is active. */
+export function providerLossAt(fault: { startedAt: number; repairAt: number | null } | undefined, minute: number): number {
+  if (!fault || minute < fault.startedAt || (fault.repairAt !== null && minute >= fault.repairAt)) return 0;
+  return Math.floor(minute - fault.startedAt) % 6 < 2 ? 0.65 : 0;
+}
+
 export function internetHostByIp(ip: string): InternetHost | undefined {
   return INTERNET_HOSTS.find((h) => h.ip === ip);
 }

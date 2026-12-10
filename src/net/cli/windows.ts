@@ -4,6 +4,7 @@ import { campaignDate, fmtClock, minuteOfDay } from '../../core/time';
 import { ROSTER, SERVICES_BY_DEPT } from '../../world/roster';
 import type { NetEngine, PathCheck } from '../engine';
 import { internetHostByIp } from '../internet';
+import { ipv6Address, traceIpv6 } from '../ipv6';
 import { broadcastOf, cidr, isApipa, isValidIp, isValidMask, networkOf, sameSubnet } from '../ip';
 import { type Device, windowsMac } from '../model';
 import { type Shell, type SimApi, type TermLine, pad, padL, pushLines, tokenize } from './shell';
@@ -213,6 +214,10 @@ export class WindowsShell implements Shell {
       );
     }
     out.push(`   Link-local IPv6 Address . . . . . : fe80::${(hash(i.mac) & 0xffff).toString(16)}:${((hash(i.mac) >>> 16) & 0xffff).toString(16)}:${(hash(i.mac + 'x') & 0xffff).toString(16)}%${11 + (hash(i.mac) % 6)}${all ? '(Preferred) ' : ''}`);
+    if (i.ipv6) {
+      out.push(`   IPv6 Address. . . . . . . . . . . : ${i.ipv6.address}/${i.ipv6.prefix}`);
+      out.push(`   IPv6 Default Gateway. . . . . . . : ${h.ipv6Gateway ?? ''}`);
+    }
     if (i.ip && isApipa(i.ip)) {
       out.push(`   Autoconfiguration IPv4 Address. . : ${i.ip}${all ? '(Preferred) ' : ''}`, `   Subnet Mask . . . . . . . . . . . : ${i.mask}`);
     } else if (i.ip) {
@@ -268,11 +273,15 @@ export class WindowsShell implements Shell {
         this.out('(Continuous ping is not supported here — using -n 10.)');
         count = 10;
       } else if (a === '-l' || a === '-w' || a === '-i') k++;
-      else if (a === '-4' || a === '-a') continue;
+      else if (a === '-4' || a === '-6' || a === '-a') continue;
       else if (a.startsWith('-')) return this.err(`Bad option ${args[k]}.`);
       else target = args[k];
     }
     if (!target) return this.out(['', 'Usage: ping [-n count] [-l size] target_name']);
+    if (ipv6Address(target) || args.includes('-6')) {
+      const test = traceIpv6(this.e, this.devId, target);
+      return this.out([`Pinging ${target}`, test.ok ? `Reply from ${target}: time<1ms` : test.detail]);
+    }
     const { ip } = this.resolveFor(target);
     if (!ip) return this.out(`Ping request could not find host ${target}. Please check the name and try again.`);
     const out: string[] = ['', `Pinging ${isValidIp(target) ? ip : `${target} [${ip}]`} with 32 bytes of data:`];
@@ -317,6 +326,10 @@ export class WindowsShell implements Shell {
   private tracert(args: string[]): void {
     const target = args.filter((a) => !a.startsWith('-'))[0];
     if (!target) return this.out(['', 'Usage: tracert [-d] target_name']);
+    if (ipv6Address(target) || args.includes('-6')) {
+      const test = traceIpv6(this.e, this.devId, target);
+      return this.out([`Tracing route to ${target}`, ...test.hops.slice(1).map((hop, index) => `  ${index + 1}  ${hop}`), test.detail]);
+    }
     const { ip } = this.resolveFor(target);
     if (!ip) return this.out(`Unable to resolve target system name ${target}.`);
     const out = ['', `Tracing route to ${isValidIp(target) ? ip : `${target} [${ip}]`}`, 'over a maximum of 30 hops:', ''];

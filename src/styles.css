@@ -867,6 +867,29 @@ html:not([lang='en']) :is(.app .btn, .app .tab, .app .chip, .app .section-title,
   padding: 0 13px 13px;
   font-size: 15px;
 }
+.incident-response {
+  border: 1px solid var(--border);
+  padding: 8px;
+  margin-block: 8px;
+}
+.incident-response summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.incident-response .field {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+}
+.incident-response textarea,
+.incident-response select {
+  min-width: 0;
+  max-width: 100%;
+}
+.probe-results {
+  padding-inline-start: 20px;
+  overflow-wrap: anywhere;
+}
 .inc-body p {
   margin: 4px 0 8px;
   line-height: 1.5;

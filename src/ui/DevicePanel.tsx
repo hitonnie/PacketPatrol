@@ -838,6 +838,7 @@ function IspTab({ d }: { d: Device }) {
   const { act, view } = useAction();
   const net = game.s.net;
   const u = game.engine.wanUtil();
+  const upstreamLoss = net.ispLoss && (net.ispLoss.repairAt === null || game.now < net.ispLoss.repairAt);
   return (
     <div className="stack">
       <dl className="kv">
@@ -846,7 +847,7 @@ function IspTab({ d }: { d: Device }) {
           {net.ispMbps} Mb/s fiber · ID {d.serial}
         </dd>
         <dt>Provider status</dt>
-        <dd>{net.ispOutage ? <span className="tone-crit">Not passing traffic upstream{net.lteBackup ? ' (LTE backup active)' : ''}</span> : <span className="tone-good">Normal</span>}</dd>
+        <dd>{net.ispOutage ? <span className="tone-crit">Not passing traffic upstream{net.lteBackup ? ' (LTE backup active)' : ''}</span> : upstreamLoss ? <span className="tone-warn">Intermittent loss under investigation</span> : <span className="tone-good">Normal</span>}</dd>
         <dt>Utilisation</dt>
         <dd className={u > 0.85 ? 'tone-crit' : ''}>{Math.round(u * 100)}% (from the firewall's counters)</dd>
         <dt>Ticket</dt>

@@ -38,6 +38,80 @@ export const MANUAL: Article[] = [
 - \`H\` Manual, \`N\` Network, \`L\` Event log. Press \`C\` to cycle cable views.`,
   },
   {
+    id: 'noc-ticket-workflow',
+    title: 'Work a NOC ticket',
+    section: 'Method',
+    tags: ['impact', 'evidence', 'escalation', 'verification', 'ticket'],
+    body: `## Scope and evidence
+- Compare an affected device with a healthy control. Check one desk, a VLAN, or the site before choosing an impact level.
+- Run two different probes from the incident ticket. Each result records the test time and observation. Add short notes with source, destination, and result.
+## Handoff and recovery
+- Keep standard work in the NOC. Assign switch or routing changes to Network Engineering, physical faults to Field Support, DNS and application failures to Systems, and upstream failures to the ISP.
+- Repeat the failed test after repair. Verify & close runs the recovery checks. Review the four response scores under Recent.`,
+  },
+  {
+    id: 'dhcp-relay',
+    title: 'Restore a missing DHCP relay',
+    section: 'Services',
+    tags: ['helper address', 'relay', 'DHCP', 'APIPA'],
+    body: `When a remote DHCP server hosts the pool, the VLAN gateway relays client broadcasts to the server. A whole VLAN receiving 169.254 addresses after a change suggests a missing relay.
+- On a client, check \`ipconfig /all\`. Compare a client from another VLAN.
+- On the gateway, use \`show ip interface Vlan10\` to check the helper address. Confirm the server IP using the ticket.
+- Restore the helper on the affected SVI and use \`ipconfig /renew\`. Verify a valid lease and a ping to the default gateway.`,
+  },
+  {
+    id: 'bpdu-recovery',
+    title: 'Recover a BPDU Guard port',
+    section: 'Layer 1–2',
+    tags: ['bpdu guard', 'err-disabled', 'switch logging'],
+    body: `An edge port with BPDU Guard shuts down when a connected switch sends a spanning-tree BPDU.
+- Read \`show logging\` and \`show interfaces status\`. Look for the affected port and its error reason.
+- Trace the connection and remove the extra switch. Keep BPDU Guard enabled.
+- Recover using \`clear errdisable interface <port>\` or \`shutdown\` followed by \`no shutdown\`. Check link, lease, and gateway reachability.`,
+  },
+  {
+    id: 'monitoring-polling',
+    title: 'Troubleshoot a monitoring blind spot',
+    section: 'Method',
+    tags: ['monitoring', 'collector', 'management VLAN', 'longest prefix'],
+    body: `Compare a service check from a user PC with a management check from the monitoring collector. Try the same management address from NOC-PC.
+- When local management works, trace the routed path from the collector.
+- On the core, compare the connected subnet with any longer static prefixes. The longest matching prefix wins.
+- Remove the incorrect route and repeat all failed management checks from the collector.`,
+  },
+  {
+    id: 'wan-failover',
+    title: 'Verify a floating static backup route',
+    section: 'Layer 3',
+    tags: ['WAN', 'failover', 'floating static', 'administrative distance'],
+    body: `A floating static route uses a higher administrative distance than the primary route to the same prefix.
+- Check the standby interface and ping the standby peer. Read \`show ip route\` and \`show running-config\`.
+- Confirm the configured standby next hop matches the peer address before changing the route.
+- Test both branch VLANs during the simulated primary outage. Confirm the packet and reply pass over the standby circuit.`,
+  },
+  {
+    id: 'ipv6-static',
+    title: 'Trace a dual-stack route problem',
+    section: 'Layer 3',
+    tags: ['IPv6', 'dual stack', 'static route', 'next hop'],
+    body: `Test each address family separately. Working IPv4 leaves the IPv6 path unverified.
+- On a branch PC, compare \`ping <IPv4>\` with \`ping -6 <IPv6>\` and use \`tracert -6 <IPv6>\`.
+- On the branch router, read \`show ipv6 route\` and ping the documented IPv6 transit neighbor.
+- Use \`ipv6 route <prefix/length> <next-hop>\` to set the correct static route. Verify IPv6 replies reach the initiating PC.`,
+  },
+  {
+    id: 'intermittent-loss',
+    title: 'Collect evidence for intermittent packet loss',
+    section: 'Method',
+    tags: ['packet loss', 'ISP', 'latency', 'rolling probe'],
+    body: `## Compare local and upstream paths
+- Ping the provider gateway and an external target from the edge. Record the source, destination, time, and loss.
+- Run the rolling probe in the incident ticket to catch bursts between reports. Include the observed loss and time window in the handoff.
+## Verify recovery
+- Escalate upstream loss to the ISP when the local gateway stays healthy.
+- After the provider repair, wait for the clean monitoring window and repeat external checks before closing.`,
+  },
+  {
     id: 'office-network',
     title: 'The office network (topology & IP plan)',
     section: 'Start here',
@@ -731,7 +805,7 @@ systemctl status|restart <svc>   journalctl -u <svc>   ss -tulpn   df -h
 sudo journalctl --vacuum-size=500M   cat /etc/resolv.conf   top
 \`\`\`
 ## Out of scope
-The branch lab supports direct IPv4 OSPF neighbors, Layer 2 EtherChannel and tagged router subinterfaces. EIGRP, BGP, VTP, voice VLANs, IPv6, SNMP and AAA remain outside this simulation.`,
+The branch lab supports direct IPv4 OSPF neighbors, Layer 2 EtherChannel tagged router subinterfaces, and static IPv6 routes. EIGRP, BGP, VTP, voice VLANs, full SNMP configuration and AAA remain outside this simulation.`,
   },
   {
     id: 'simulation-notes',
@@ -740,7 +814,7 @@ The branch lab supports direct IPv4 OSPF neighbors, Layer 2 EtherChannel and tag
     tags: ['limitations', 'model', 'simulation', 'accuracy'],
     body: `**Modelled:** link state, speed/duplex negotiation, PoE budgets, VLANs, access/trunk ports, native VLANs, MAC learning, STP blocking of redundant links, SVIs, static routing, ARP, IOS DHCP (pools, exclusions, leases, conflicts, relay), DNS (zone + forwarders), extended/standard ACLs, PAT, wireless association/interference, port security, DHCP snooping, interface counters, link utilisation, services on servers, and a stateful firewall.
 
-**Simplified:** STP timers/elections, TCP behaviour (latency/loss are estimated from utilisation), ACLs are stateful, PoE is allocated in port order, APs are autonomous (no controller), IPv4 only.
+**Simplified:** STP timers/elections, TCP behaviour (latency/loss are estimated from utilisation), ACLs are stateful, PoE is allocated in port order, APs are autonomous (no controller). IPv6 is limited to static routing and reachability checks in the branch lab.
 
 **Branch lab:** direct OSPF adjacencies and connected-prefix exchange, Layer 2 LACP with member failover, and tagged router subinterfaces. The simulator omits OSPF elections, multi-hop route propagation and EtherChannel load balancing.`,
   },

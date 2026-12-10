@@ -5,12 +5,13 @@ import { desktop } from '../core/platform';
 import { makeRng, shuffle } from '../core/rng';
 import { fmtClock, fmtDay } from '../core/time';
 import { ADVANCED_SCENARIOS } from '../incidents/advanced';
+import { OPERATIONS_SCENARIOS } from '../incidents/operations';
 import { DEMO_SCENARIOS, SCENARIOS } from '../incidents/scenarios';
 import { Game, rankFor } from '../sim/game';
 import { gameIconUrl, Icon } from './icons';
 import { useLanguage } from './Language';
 
-const practiceScenarios = desktop ? ADVANCED_SCENARIOS : DEMO_SCENARIOS;
+const practiceScenarios = desktop ? [...ADVANCED_SCENARIOS, ...OPERATIONS_SCENARIOS] : DEMO_SCENARIOS;
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t, language } = useLanguage();

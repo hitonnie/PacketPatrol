@@ -3,6 +3,7 @@
  * (network engine, employees, incident director, economy, persistence).
  * The UI reads `game.s` and calls the public action methods.
  */
+import { IMPACT, TEAMS, probesFor, responsePlan, type Impact, type Team } from '../incidents/response';
 import { money } from '../core/money';
 import { desktop } from '../core/platform';
 import { chance, int, makeRng, next, pick, range, type RngState, weighted } from '../core/rng';
@@ -1050,6 +1051,55 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     }
   }
 
+  ticketProbes(inc: Incident) {
+    const def = scenarioById(inc.scenario);
+    return def && !this.demo ? probesFor(responsePlan(def, inc)) : [];
+  }
+
+  runTicketProbe(id: string, index: number): ActionResult {
+    const inc = this.openIncidents().find((incident) => incident.id === id);
+    const probe = inc && this.ticketProbes(inc)[index];
+    if (!inc || !probe) return { ok: false, msg: 'This test is unavailable.' };
+    const result = probe.run(this, inc);
+    const evidence = (inc.response ??= { evidence: [] }).evidence;
+    const recent = evidence.slice().reverse().find((entry) => entry.label === probe.label);
+    if (!recent || recent.detail !== result.detail || this.now - recent.t >= 1) {
+      evidence.push({ label: probe.label, t: this.now, ...result });
+      if (evidence.length > 24) evidence.shift();
+    }
+    this.touch();
+    return { ok: true, msg: result.detail };
+  }
+
+  recordImpact(id: string, impact: Impact): void {
+    const inc = this.openIncidents().find((incident) => incident.id === id);
+    if (!inc || this.demo || !Object.hasOwn(IMPACT, impact)) return;
+    (inc.response ??= { evidence: [] }).impact = impact;
+    this.touch();
+  }
+
+  recordTicketNotes(id: string, notes: string): void {
+    const inc = this.openIncidents().find((incident) => incident.id === id);
+    if (!inc || this.demo) return;
+    (inc.response ??= { evidence: [] }).notes = notes.slice(0, 300);
+    this.touch();
+  }
+
+  escalateTicket(id: string, team: Team): ActionResult {
+    const inc = this.openIncidents().find((incident) => incident.id === id);
+    if (!inc || this.demo || !Object.hasOwn(TEAMS, team)) return { ok: false, msg: 'This handoff is unavailable.' };
+    const response = inc.response ??= { evidence: [] };
+    if (response.team) return { ok: false, msg: 'A handoff is already recorded.' };
+    if (team === 'isp' && scenarioById(inc.scenario)?.response?.team === 'isp') {
+      return this.performAction('isp-gw', 'isp-ticket');
+    }
+    response.team = team;
+    response.handoff = { t: this.now, observations: response.evidence.length };
+    inc.timeline.push({ t: this.now, msg: `Assigned to ${TEAMS[team]} with ${response.evidence.length} recorded observations` });
+    this.touch();
+    return { ok: true, msg: `Assigned to ${TEAMS[team]}.` };
+  }
+
   verifyIncident(id: string): ActionResult {
     const inc = this.s.incidents.find((i) => i.id === id);
     if (!inc || inc.status !== 'open') return { ok: false, msg: 'Incident is not open.' };
@@ -1080,7 +1130,20 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const tf = Math.max(0.4, Math.min(1.6, 1.6 - (elapsed / sla) * 0.6));
     const hp = (s.settings.hintMode === 'free' ? 0.75 : 0.85) ** inc.hintsUsed;
     const vp = Math.max(0.5, 1 - 0.1 * inc.verifyAttempts);
-    const score = Math.round(base * tf * hp * vp * (verified ? 1 : 0.6));
+    let score = Math.round(base * tf * hp * vp * (verified ? 1 : 0.6));
+    if (!this.demo) {
+      const plan = responsePlan(def, inc);
+      const report = inc.response ??= { evidence: [] };
+      const impact = typeof plan.impact === 'function' ? plan.impact(this, inc) : plan.impact;
+      report.expected = { impact, team: plan.team };
+      report.points = {
+        impact: report.impact === impact ? 25 : 0,
+        evidence: new Set(report.evidence.map((entry) => entry.label)).size >= 2 ? 25 : report.evidence.length ? 10 : 0,
+        escalation: report.team === plan.team ? 25 : 0,
+        recovery: verified ? 25 : 0,
+      };
+      score += Object.values(report.points).reduce((total, points) => total + points, 0);
+    }
     inc.score = score;
     s.score += score;
     s.stats.resolved++;
@@ -1382,8 +1445,21 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
         return done(`re-image started (${dur} min)`);
       }
       case 'isp-ticket': {
+        if (!this.demo) {
+          const incident = this.openIncidents().find((inc) => scenarioById(inc.scenario)?.response?.team === 'isp');
+          if (incident) {
+            const report = incident.response ??= { evidence: [] };
+            if (!report.team) {
+              report.team = 'isp';
+              report.handoff = { t: this.now, observations: report.evidence.length };
+              incident.timeline.push({ t: this.now, msg: `Provider ticket filed with ${report.evidence.length} recorded observations` });
+              this.touch();
+            }
+          }
+        }
         if (s.net.ispTicketOpen) return { ok: true, msg: 'A ticket is already open with the ISP.' };
         s.net.ispTicketOpen = true;
+        if (s.net.ispLoss && s.net.ispLoss.repairAt === null) s.net.ispLoss.repairAt = s.t + 12;
         if (s.net.ispOutage) s.ispRestoreAt = Math.min(s.ispRestoreAt, s.t + range(s.rng.misc, 25, 45));
         this.feed('Opened ticket #CX-48817 with the ISP.', 'info');
         return done('opened ISP ticket', false);

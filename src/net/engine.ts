@@ -12,7 +12,7 @@
  */
 import { fmtSyslog } from '../core/time';
 import { hash } from '../core/rng';
-import { INTERNET_HOSTS, type InternetHost, internetHostByIp, internetHostByName } from './internet';
+import { INTERNET_HOSTS, type InternetHost, internetHostByIp, internetHostByName, providerLossAt } from './internet';
 import { addIp, cmpIp, inNetwork, ipToInt, isApipa, isPrivate, isValidIp, maskToPrefix, networkOf, sameSubnet, wildcardMatch, intToIp } from './ip';
 import { type Acl, type AclEntry, type Device, type DhcpPool, type Iface, type Link, type NetState, ciscoMac, isIos, shortIf, vlanAllowed } from './model';
 
@@ -1311,6 +1311,9 @@ export class NetEngine {
       }
     }
     if (fwd.external) {
+      const loss = providerLossAt(this.net.ispLoss, this.now);
+      q *= 1 - loss;
+      latency += loss * 150;
       latency += 14 + (hash(fwd.external.ip) % 20);
       if (this.net.ispOutage && this.net.lteBackup) {
         q *= 0.7;
@@ -1546,7 +1549,7 @@ export class NetEngine {
     if (seg === undefined) return { ok: false, reason: 'no network' };
     // gather all L3 nodes in the client's segment (including ones without IPs we can't use)
     const members = this.membersOf(seg);
-    type Offer = { kind: 'ios'; server: Device; pool: DhcpPool; via: L3If } | { kind: 'rogue'; server: Device; via: L3If };
+    type Offer = { kind: 'ios'; server: Device; pool: DhcpPool; via: L3If; serverIp: string } | { kind: 'rogue'; server: Device; via: L3If };
     const offers: Offer[] = [];
     for (const m of members) {
       const sd = this.dev(m.dev);
@@ -1558,12 +1561,14 @@ export class NetEngine {
       if (!sd.ios) continue;
       const iff = sd.ifaces.find((x) => x.name === m.iface)!;
       const local = sd.ios.dhcpPools.find((p) => p.network && p.mask && inNetwork(m.ip, p.network, p.mask));
-      if (local) offers.push({ kind: 'ios', server: sd, pool: local, via: m });
+      if (local) offers.push({ kind: 'ios', server: sd, pool: local, via: m, serverIp: m.ip });
       else
         for (const h of iff.helper) {
           const target = Object.values(this.net.devices).find((x) => x.ifaces.some((y) => y.ip === h) && x.ios);
           const pool = target?.ios?.dhcpPools.find((p) => p.network && p.mask && inNetwork(m.ip, p.network, p.mask));
-          if (target && pool && this.isUp(target.id)) offers.push({ kind: 'ios', server: target, pool, via: m });
+          if (target && pool && this.isUp(target.id) && this.roundTrip(sd.id, h, 'icmp', 0, false).ok) {
+            offers.push({ kind: 'ios', server: target, pool, via: m, serverIp: h });
+          }
         }
     }
     // DHCP snooping: drop server messages entering an untrusted port on a snooping switch
@@ -1602,7 +1607,7 @@ export class NetEngine {
         gw: o.pool.defaultRouter[0] ?? null,
         dns: [...o.pool.dns],
         domain: o.pool.domain,
-        server: o.via.ip,
+        server: o.serverIp,
         leaseMin: Math.max(1, o.pool.leaseDays * 1440 + o.pool.leaseHours * 60),
       };
     }

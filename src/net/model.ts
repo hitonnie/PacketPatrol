@@ -80,6 +80,7 @@ export interface Iface {
   ip: string | null;
   mask: string | null;
   helper: string[];
+  ipv6?: { address: string; prefix: number };
   aclIn: string | null;
   aclOut: string | null;
   nat: 'inside' | 'outside' | null;
@@ -108,6 +109,12 @@ export interface StaticRoute {
   nextHop: string | null;
   iface: string | null;
   ad: number;
+}
+
+export interface StaticRoute6 {
+  address: string;
+  prefix: number;
+  nextHop: string | null;
 }
 
 export interface DhcpPool {
@@ -170,6 +177,7 @@ export interface IosConfig {
   ipRouting: boolean;
   defaultGateway: string | null;
   routes: StaticRoute[];
+  ipv6Routes?: StaticRoute6[];
   ospf?: { process: number; routerId: string } | null;
   dhcpPools: DhcpPool[];
   dhcpExcluded: { start: string; end: string }[];
@@ -188,6 +196,7 @@ export interface IosConfig {
 }
 
 export interface HostConfig {
+  ipv6Gateway?: string;
   dhcp: boolean;
   ip: string | null;
   mask: string | null;
@@ -359,6 +368,7 @@ export interface NetState {
   flows: Flow[];
   wireless: WirelessEnv;
   ispOutage: boolean;
+  ispLoss?: { startedAt: number; repairAt: number | null };
   ispTicketOpen: boolean;
   ispUpstreamFilter: boolean;
   /** monotonic counter bumped on every change that can alter forwarding */

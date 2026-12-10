@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ADVANCED_SCENARIOS } from '../src/incidents/advanced';
+import { MANUAL } from '../src/content/manual';
+import { OPERATIONS_SCENARIOS } from '../src/incidents/operations';
 import { DEMO_SCENARIOS, SCENARIOS } from '../src/incidents/scenarios';
 import { BRANCH } from '../src/net/branch';
 import { Game } from '../src/sim/game';
@@ -131,6 +133,62 @@ describe('every scenario is diagnosable and solvable', () => {
       expect(collateral.map((c) => c.affectedDevs), 'no collateral outage after the canonical fix').toEqual([]);
     });
   }
+});
+
+describe('NOC incident response', () => {
+  it.each(OPERATIONS_SCENARIOS)('opens $id in practice with working probes, hints, and runbook links', (scenario) => {
+    const game = Game.create(12345, { tutorial: false, reproducible: true, hintMode: 'free' });
+    expect(game.startPractice(scenario)).toBe(true);
+    const [incident] = game.openIncidents();
+    expect(game.manualRefs(incident).every((id) => MANUAL.some((article) => article.id === id))).toBe(true);
+    expect(game.useHint(incident.id).ok).toBe(true);
+    expect(game.hintsFor(incident)).toHaveLength(1);
+    game.ticketProbes(incident).forEach((probe, index) => {
+      const result = game.runTicketProbe(incident.id, index);
+      expect(result.ok, probe.label).toBe(true);
+      expect(result.msg).not.toBe('');
+    });
+    expect(incident.response?.evidence.some((entry) => !entry.ok)).toBe(true);
+  });
+
+  it('preserves a provider handoff and awards each response score only after recovery', () => {
+    const game = prepare(3);
+    const scenario = OPERATIONS_SCENARIOS.find((item) => item.id === 'isp-intermittent-loss')!;
+    expect(game.startPractice(scenario)).toBe(true);
+    const [incident] = game.openIncidents();
+    game.recordImpact(incident.id, 'site');
+    game.runTicketProbe(incident.id, 0);
+    game.runTicketProbe(incident.id, 0);
+    game.runTicketProbe(incident.id, 1);
+    game.recordTicketNotes(incident.id, 'Gateway clean. Upstream loss in bursts.');
+    expect(game.escalateTicket(incident.id, 'isp').ok).toBe(true);
+    expect(game.escalateTicket(incident.id, 'network').ok).toBe(false);
+    expect(game.verifyIncident(incident.id).ok).toBe(false);
+    const restored = new Game(JSON.parse(game.serialize()));
+    const [saved] = restored.openIncidents();
+    expect(saved.response?.handoff?.observations).toBe(2);
+    expect(saved.response?.notes).toContain('Upstream loss');
+    expect(restored.s.net.ispTicketOpen).toBe(true);
+    tick(restored, 19);
+    expect(restored.verifyIncident(saved.id).ok).toBe(true);
+    expect(saved.response?.points).toEqual({ impact: 25, evidence: 25, escalation: 25, recovery: 25 });
+    const score = restored.s.score;
+    expect(restored.verifyIncident(saved.id).ok).toBe(false);
+    expect(restored.s.score).toBe(score);
+  });
+
+  it('awards partial credit when the impact and handoff are wrong', () => {
+    const game = prepare(3);
+    const scenario = OPERATIONS_SCENARIOS.find((item) => item.id === 'monitoring-route-blackhole')!;
+    expect(game.startPractice(scenario)).toBe(true);
+    const [incident] = game.openIncidents();
+    game.recordImpact(incident.id, 'site');
+    game.runTicketProbe(incident.id, 0);
+    game.escalateTicket(incident.id, 'systems');
+    game.runSolution(scenario.solution(incident, game));
+    expect(game.verifyIncident(incident.id).ok).toBe(true);
+    expect(incident.response?.points).toEqual({ impact: 0, evidence: 10, escalation: 0, recovery: 25 });
+  });
 });
 
 describe('CLI behaviour', () => {

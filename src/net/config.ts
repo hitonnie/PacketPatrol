@@ -27,7 +27,7 @@ const IFACE_CFG_KEYS = [
   'dhcpSnoopTrust',
 ] as const;
 
-type IfaceCfg = Pick<Iface, (typeof IFACE_CFG_KEYS)[number] | 'dot1q' | 'ospf' | 'channel'> & { name: string };
+type IfaceCfg = Pick<Iface, (typeof IFACE_CFG_KEYS)[number] | 'dot1q' | 'ospf' | 'channel' | 'ipv6'> & { name: string };
 
 interface ConfigSnapshot {
   name: string;
@@ -46,7 +46,7 @@ function cleanIos(ios: IosConfig): ConfigSnapshot['ios'] {
 function ifaceCfg(i: Iface): IfaceCfg {
   const o: Record<string, unknown> = { name: i.name };
   for (const k of IFACE_CFG_KEYS) o[k] = JSON.parse(JSON.stringify(i[k] ?? null));
-  for (const k of ['dot1q', 'ospf', 'channel'] as const) if (i[k] != null) o[k] = JSON.parse(JSON.stringify(i[k]));
+  for (const k of ['dot1q', 'ospf', 'channel', 'ipv6'] as const) if (i[k] != null) o[k] = JSON.parse(JSON.stringify(i[k]));
   if (o.portSecurity) (o.portSecurity as { violations: number }).violations = 0;
   return o as unknown as IfaceCfg;
 }
@@ -55,6 +55,14 @@ export function snapshotConfig(d: Device): string {
   if (!d.ios) return '';
   const snap: ConfigSnapshot = { name: d.name, ios: cleanIos(d.ios), ifaces: d.ifaces.map(ifaceCfg) };
   return JSON.stringify(snap);
+}
+
+/** Apply newly provisioned infrastructure settings without saving unrelated running changes. */
+export function amendStartup(d: Device, amend: (config: ConfigSnapshot) => void): void {
+  if (!d.ios) return;
+  const config = JSON.parse(d.ios.startup ?? snapshotConfig(d)) as ConfigSnapshot;
+  amend(config);
+  d.ios.startup = JSON.stringify(config);
 }
 
 export function isUnsaved(d: Device): boolean {
@@ -73,7 +81,7 @@ export function restoreStartup(d: Device): void {
     const iface = running.get(ic.name) ?? (/^Vlan\d+$/.test(ic.name) ? makeVlanInterface(d, ic.name) : null);
     if (!iface) return [];
     running.delete(ic.name);
-    return [Object.assign(iface, { dot1q: null, ospf: null, channel: null }, ic)];
+    return [Object.assign(iface, { dot1q: null, ospf: null, channel: null, ipv6: undefined }, ic)];
   });
   d.ifaces = [...restored, ...[...running.values()].filter((i) => i.type !== 'svi')];
 }
@@ -160,6 +168,7 @@ export function renderIfaceConfig(d: Device, i: Iface): string[] {
   else if (!i.switchport && i.type !== 'svi' && d.kind !== 'firewall') out.push(' no ip address');
   else if (d.kind === 'firewall' && !i.ip) out.push(' no ip address');
   else if (i.type === 'svi' && !i.ip) out.push(' no ip address');
+  if (i.ipv6) out.push(` ipv6 address ${i.ipv6.address}/${i.ipv6.prefix}`);
   for (const h of i.helper) out.push(` ip helper-address ${h}`);
   if (i.aclIn) out.push(` ip access-group ${i.aclIn} in`);
   if (i.aclOut) out.push(` ip access-group ${i.aclOut} out`);
@@ -220,6 +229,7 @@ export function renderRunningConfig(d: Device): string[] {
     body.push(...renderIfaceConfig(d, i), '!');
   }
   if (ios.defaultGateway) body.push(`ip default-gateway ${ios.defaultGateway}`);
+  for (const r of ios.ipv6Routes ?? []) body.push(`ipv6 route ${r.address}/${r.prefix} ${r.nextHop}`);
   for (const r of ios.routes) body.push(`ip route ${r.net} ${r.mask} ${r.iface ?? ''}${r.iface && r.nextHop ? ' ' : ''}${r.nextHop ?? ''}${r.ad !== 1 ? ` ${r.ad}` : ''}`);
   if (ios.ospf) body.push('!', `router ospf ${ios.ospf.process}`, ` router-id ${ios.ospf.routerId}`);
   for (const n of ios.natRules) body.push(`ip nat inside source list ${n.acl} interface ${n.outsideIface}${n.overload ? ' overload' : ''}`);

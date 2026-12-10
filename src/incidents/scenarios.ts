@@ -10,6 +10,8 @@ import type { Incident } from '../sim/types';
 import { EQUIP_POS, T } from '../world/layout';
 import { ROSTER, type RosterEntry } from '../world/roster';
 import { ADVANCED_SCENARIOS } from './advanced';
+import { OPERATIONS_SCENARIOS } from './operations';
+import { ISP_PROBES } from './response';
 import type { ScenarioDef, ScenarioHost } from './types';
 
 type D = Record<string, any>;
@@ -1145,6 +1147,7 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   {
     id: 'isp-outage',
+    response: { impact: (h) => h.hasUpgrade('lte-backup') ? 'none' : 'site', team: 'isp', probes: ISP_PROBES },
     name: 'ISP upstream outage',
     category: 'Routing',
     severity: 1,
@@ -1153,7 +1156,7 @@ export const SCENARIOS: ScenarioDef[] = [
     detect: 'monitoring',
     workHoursOnly: true,
     inject(h) {
-      if (h.e.net.ispOutage) return null;
+      if (h.e.net.ispOutage || h.e.net.ispLoss) return null;
       h.e.net.ispOutage = true;
       h.e.net.ispTicketOpen = false;
       h.s.ispRestoreAt = h.now + range(h.rng, 200, 260);
@@ -1499,6 +1502,7 @@ export const SCENARIOS: ScenarioDef[] = [
     },
   },
   ...ADVANCED_SCENARIOS,
+  ...OPERATIONS_SCENARIOS,
 ];
 
 /** Generic incident for outages that no injected scenario explains (often caused by the player's own changes). */

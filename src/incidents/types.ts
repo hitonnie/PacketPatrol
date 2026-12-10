@@ -1,3 +1,4 @@
+import type { ResponsePlan } from './response';
 import type { RngState } from '../core/rng';
 import type { NetEngine } from '../net/engine';
 import type { Device, Flow, Iface } from '../net/model';
@@ -53,6 +54,7 @@ export interface ScenarioDef {
   category: Category;
   severity: 1 | 2 | 3 | 4;
   security?: boolean;
+  response?: ResponsePlan;
   minDay: number;
   weight: number;
   /** who notices: users (after a delay), monitoring, or the IDS */

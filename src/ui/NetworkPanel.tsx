@@ -20,6 +20,9 @@ function statusOf(game: ReturnType<typeof useUi>['game'], d: Device): { cls: str
   const e = game.engine;
   if (!e.c.devPowered.get(d.id)) return { cls: 'bad', text: 'off' };
   if (!e.isUp(d.id)) return { cls: 'warn', text: 'booting' };
+  const managementIp = d.ifaces.find((iface) => iface.name === 'Vlan99')?.ip;
+  if (managementIp && game.openIncidents().some((incident) => incident.scenario === 'monitoring-route-blackhole' && incident.affectedDevs.includes(d.id)) &&
+      !e.roundTrip('srv-backup', managementIp, 'icmp', 0, false).ok) return { cls: 'warn', text: 'poll failed' };
   return { cls: 'up', text: 'running' };
 }
 

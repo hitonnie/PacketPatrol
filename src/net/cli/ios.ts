@@ -1,3 +1,4 @@
+import { ipv6Address, ipv6Matches, ipv6Routes, parseIpv6Prefix, traceIpv6 } from '../ipv6';
 /**
  * Cisco IOS-style command line for switches, the core switch and the firewall.
  * Supports abbreviations, '?', Tab completion, "no" forms, "do", pipes and
@@ -408,6 +409,17 @@ export class IosShell implements Shell {
           status: { help: 'Show interface line status', run: iosOnlySwitch((c) => c.out(S.showIntStatus(e(), d()))) },
           trunk: { help: 'Show interface trunk information', run: iosOnlySwitch((c) => c.out(S.showIntTrunk(e(), d()))) },
           description: { help: 'Show interface description', run: (c) => c.out(S.showIntDescription(e(), d())) },
+        },
+      },
+      ipv6: {
+        help: 'IPv6 information',
+        children: {
+          route: { help: 'IPv6 routing table', run: (c) => {
+            const lines = ipv6Routes(e(), d()).map((r) => r.nextHop
+              ? `S   ${r.address}/${r.prefix} via ${r.nextHop}, ${r.iface.name}`
+              : `C   ${r.address}/${r.prefix} is directly connected, ${r.iface.name}`);
+            c.out(['IPv6 routing table', ...lines]);
+          } },
         },
       },
       ip: {
@@ -855,6 +867,11 @@ export class IosShell implements Shell {
   private ping(c: RunCtx): void {
     if (!c.args.length) return c.err('% Extended ping is not supported here. Use: ping <address> [repeat <n>] [source <interface>]');
     const target = c.args[0];
+    const address6 = target === 'ipv6' ? c.args[1] : ipv6Address(target);
+    if (address6 || target === 'ipv6') {
+      const test = traceIpv6(this.e, this.devId, address6 ?? '');
+      return c.out(test.ok ? 'Success rate is 100 percent (5/5)' : `Success rate is 0 percent (0/5). ${test.detail}`);
+    }
     let repeat = 5;
     let srcIp: string | undefined;
     for (let k = 1; k < c.args.length; k++) {
@@ -903,6 +920,11 @@ export class IosShell implements Shell {
 
   private traceroute(c: RunCtx): void {
     if (!c.args.length) return c.err('% Incomplete command.');
+    const address6 = c.args[0] === 'ipv6' ? c.args[1] : ipv6Address(c.args[0]);
+    if (address6 || c.args[0] === 'ipv6') {
+      const test = traceIpv6(this.e, this.devId, address6 ?? '');
+      return c.out([...test.hops.slice(1).map((hop, index) => `  ${index + 1}  ${hop}`), test.detail]);
+    }
     const ip = this.resolveTarget(c, c.args[0]);
     if (!ip) return;
     c.out(['Type escape sequence to abort.', `Tracing the route to ${ip}`, 'VRF info: (vrf in name/id, vrf out name/id)']);
@@ -1017,6 +1039,12 @@ export class IosShell implements Shell {
         args: [['<interface>', 'e.g. GigabitEthernet1/0/1, Vlan10']],
         run: (c) => this.cmdInterface(c),
         children: { range: { help: 'interface range command', args: [['<range>', 'e.g. gi1/0/1 - 4']], run: (c) => this.cmdIfRange(c) } },
+      },
+      ipv6: {
+        help: 'IPv6 configuration',
+        children: {
+          route: { help: 'Configure a static IPv6 route', args: [['PREFIX/LENGTH', 'IPv6 destination prefix']], run: (c) => this.cmdIpv6Route(c) },
+        },
       },
       ip: { help: 'Global IP configuration subcommands', children: this.globalIpTree() },
       'access-list': { help: 'Add an access list entry', args: [['<1-199>', 'IP access list number']], run: (c) => this.cmdNumberedAcl(c) },
@@ -1326,6 +1354,24 @@ export class IosShell implements Shell {
     if (!names.length) return c.err('% Incomplete command.');
     this.ifCtx = names;
     this.mode = 'if';
+  }
+
+  private cmdIpv6Route(c: RunCtx): void {
+    if (!this.e.isRouter(this.d)) return c.err('% IPv6 routes require a Layer 3 device.');
+    const prefix = parseIpv6Prefix(c.args[0] ?? '');
+    const nextHop = ipv6Address(c.args[1] ?? '');
+    if (!prefix || !nextHop || c.args.length !== 2) return c.err('% Usage: ipv6 route <prefix/length> <next-hop>');
+    if (this.d.ifaces.some((iface) => iface.ipv6?.address === nextHop)) return c.err('% Invalid next hop: local address.');
+    const routes = this.d.ios!.ipv6Routes ??= [];
+    const index = routes.findIndex((route) => route.prefix === prefix.prefix &&
+      ipv6Matches(route.address, prefix.address, prefix.prefix) && route.nextHop === nextHop);
+    if (c.neg) {
+      if (index < 0) return c.err('% No matching IPv6 route.');
+      routes.splice(index, 1);
+    } else if (index < 0) {
+      routes.push({ ...prefix, nextHop });
+    } else return;
+    this.changed(`${c.neg ? 'no ' : ''}ipv6 route ${prefix.address}/${prefix.prefix} ${nextHop}`);
   }
 
   private cmdIpRoute(c: RunCtx): void {

@@ -64,6 +64,8 @@ export interface IncidentChecklistItem {
   done: boolean;
 }
 
+import type { ResponseReport } from '../incidents/response';
+
 export interface Incident {
   id: string;
   scenario: string;
@@ -91,6 +93,7 @@ export interface Incident {
   rootCause: string;
   fixSummary: string;
   verified: boolean;
+  response?: ResponseReport;
   timeline: { t: number; msg: string }[];
 }
 

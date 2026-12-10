@@ -6,6 +6,8 @@ import { MANUAL } from '../content/manual';
 import { useGameTick, useUi } from './ctx';
 import { useLanguage } from './Language';
 import { Icon } from './icons';
+import { IncidentResponse } from './IncidentResponse';
+import { IMPACT, TEAMS } from '../incidents/response';
 
 const practiceReports: Record<string, { title: string; symptom: string }> = {
   'port-shutdown': { title: 'No network at one desk', symptom: 'My computer lost its network connection. Other desks still work.' },
@@ -70,7 +72,7 @@ function IncidentCard({ inc }: { inc: Incident }) {
       {expanded && (
         <div className="inc-body">
           <p>{report ? t(report.symptom) : inc.symptom}</p>
-          {affectedNames.length > 0 && affectedNames.length <= 8 && (
+          {(game.demo || inc.id === game.s.tutorial.incidentId) && affectedNames.length > 0 && affectedNames.length <= 8 && (
             <p className="muted" style={{ fontSize: 14 }}>
               {t('Reported by / affecting: {names}', { names: affectedNames.join(', ') })}
             </p>
@@ -91,6 +93,7 @@ function IncidentCard({ inc }: { inc: Incident }) {
               </li>
             ))}
           </ul>
+          {!game.demo && <IncidentResponse incident={inc} onResult={(result) => setMsg({ ok: result.ok, text: result.msg })} />}
           {hints.map((h, i) => (
             <div key={i} className="hint">
               <b>Hint {i + 1}:</b> {h}
@@ -204,6 +207,15 @@ export function IncidentPanel() {
               <div className="muted">
                 <b>Fix:</b> {inc.fixSummary}
               </div>
+              {inc.response?.points && (
+                <p className="muted">
+                  Response points · impact +{inc.response.points.impact}/25 · evidence +{inc.response.points.evidence}/25
+                  {' · '}handoff +{inc.response.points.escalation}/25 · verification +{inc.response.points.recovery}/25
+                </p>
+              )}
+              {inc.response?.expected && (
+                <div className="dim">Impact: {IMPACT[inc.response.expected.impact]} · Handoff: {TEAMS[inc.response.expected.team]}</div>
+              )}
               <div className="dim">Time to resolve: {fmtDuration((inc.resolvedAt ?? 0) - (inc.reportedAt ?? inc.createdAt))}</div>
             </div>
           </article>

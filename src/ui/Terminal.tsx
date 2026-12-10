@@ -29,7 +29,7 @@ export function Terminal({ shell, autoFocus = true }: { shell: Shell; autoFocus?
   }, [autoFocus, shell]);
 
   const run = (text: string) => {
-    shell.run(text);
+    game.capturePackets(() => shell.run(text));
     setInput('');
     setHIdx(null);
     rerender();

@@ -558,6 +558,29 @@ ip nat inside source list NAT-INSIDE interface Gi0/0/0 overload
 - \`show ip nat translations\` shows active sessions — great for seeing *who* is using the Internet link.`,
   },
   {
+    id: 'career-budget',
+    title: 'Funding your shift',
+    section: 'Start here',
+    tags: ['budget', 'tasks', 'allowance', 'shop', 'satisfaction', 'career'],
+    body: `New careers start with 750 sigils and a stock of repair parts. The weekday allowance arrives at 18:30 and starts from a 500-sigil base. Your career rank and manager satisfaction adjust each payment.
+
+Open Tasks and choose Run check on a shift check. A passing result pays immediately. New checks arrive each weekday and expire at the shift report. The game also pays for completed requests, follow-ups and verified incident fixes. Check Shop to see what each purchase changes before spending the budget.`,
+  },
+  {
+    id: 'firewall-policy',
+    title: 'FW-EDGE policies and packet trails',
+    section: 'Security',
+    tags: ['firewall', 'acl', 'packets', 'trace', 'packet trail'],
+    body: `Open FW-EDGE in the server room. Use the CLI, Config or Logs tab. Record the source, destination, protocol and port before changing policy.
+
+- \`show ip interface gi0/0/1\` shows INSIDE-OUT on the inside link.
+- \`show ip interface gi0/0/0\` shows OUTSIDE-IN on the ISP link.
+- \`show ip access-lists\` shows rule order and hit counters. Keep both lists bound. Change the specific rule blocking the approved service.
+- After the change, retest from the affected VLAN and check an unaffected service. Save the working change with \`copy running-config startup-config\`.
+
+Use Packets on the map to cycle Mine, All and Off. Mine follows your probes. All also shows active company links and a sample of their packet paths. Cyan shows requests, green shows replies and red shows where a probe stopped. Public traffic ends at the simulated ISP handoff.`,
+  },
+  {
     id: 'acl',
     title: 'Access control lists (ACLs)',
     section: 'Layer 3',

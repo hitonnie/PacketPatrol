@@ -122,7 +122,7 @@ export function TopBar() {
         <div className="xp-stat" title={`Rank: ${rank.name}. ${rank.next !== null ? `${(rank.next - s.score).toLocaleString()} more points to the next rank.` : 'Top rank reached.'} Fast, verified fixes without hints score best.`}>
           <XpBar value={levelUp ? 100 : rank.pct} label={`LV${rank.level} ${rank.short}`} valueLabel={rank.next !== null ? `${s.score.toLocaleString()}/${rank.next.toLocaleString()}` : `${s.score.toLocaleString()} MAX`} levelUp={levelUp} aria-label={`Rank ${rank.name}, score ${s.score}`} />
         </div>
-        <div className="stat topbar-budget" title="IT budget in sigils (§) for purchases. Topped up every evening based on how the day went.">
+        <div className="stat topbar-budget" title="Earn a weekday allowance at 18:30. Resolved incidents and completed tasks add funds. Rank and manager satisfaction affect each payout.">
           <small>{t('Budget')}</small>
           <b style={{ color: s.budget < 500 ? 'var(--crit)' : 'var(--gold)' }}>{money(s.budget)}</b>
         </div>

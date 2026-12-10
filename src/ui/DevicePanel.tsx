@@ -846,6 +846,7 @@ function IspTab({ d }: { d: Device }) {
         <dd>
           {net.ispMbps} Mb/s fiber · ID {d.serial}
         </dd>
+        {net.lteBackup && <><dt>Standby circuit</dt><dd>{net.standbyMbps ?? 50} Mb/s</dd></>}
         <dt>Provider status</dt>
         <dd>{net.ispOutage ? <span className="tone-crit">Not passing traffic upstream{net.lteBackup ? ' (LTE backup active)' : ''}</span> : upstreamLoss ? <span className="tone-warn">Intermittent loss under investigation</span> : <span className="tone-good">Normal</span>}</dd>
         <dt>Utilisation</dt>

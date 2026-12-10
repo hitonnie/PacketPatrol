@@ -11,6 +11,7 @@ import { EQUIP_POS, T } from '../world/layout';
 import { ROSTER, type RosterEntry } from '../world/roster';
 import { ADVANCED_SCENARIOS } from './advanced';
 import { OPERATIONS_SCENARIOS } from './operations';
+import { FIREWALL_SCENARIOS } from './firewall';
 import { ISP_PROBES } from './response';
 import type { ScenarioDef, ScenarioHost } from './types';
 
@@ -1111,7 +1112,7 @@ export const SCENARIOS: ScenarioDef[] = [
     inject(h) {
       const srv = h.dev('srv-backup').server!;
       const s = srv.services.find((x) => x.id === 'backup')!;
-      if (h.e.net.flows.some((f) => f.kind === 'backup')) return null;
+      if (h.e.net.backupRateLimit || h.e.net.flows.some((f) => f.kind === 'backup')) return null;
       srv.backupWindow = { startHour: 9, endHour: 17 };
       srv.cpuPct = 78;
       s.running = true;
@@ -1503,6 +1504,7 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   ...ADVANCED_SCENARIOS,
   ...OPERATIONS_SCENARIOS,
+  ...FIREWALL_SCENARIOS,
 ];
 
 /** Generic incident for outages that no injected scenario explains (often caused by the player's own changes). */

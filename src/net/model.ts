@@ -379,6 +379,9 @@ export interface NetState {
   /** capacity of the internet circuit in Mbps */
   ispMbps: number;
   lteBackup: boolean;
+  standbyMbps?: number;
+  firewallCapacity?: number;
+  backupRateLimit?: number;
 }
 
 // ---------------------------------------------------------------------------

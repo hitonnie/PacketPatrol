@@ -48,6 +48,7 @@ const INITIAL_UI: UiState = {
   selected: null,
   selectedEmp: null,
   cables: 'auto',
+  packets: 'mine',
   overlay: 'none',
   expandedIncident: null,
   incidentsOpen: false,

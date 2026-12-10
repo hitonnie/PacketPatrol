@@ -5,6 +5,7 @@ import type { Game } from '../sim/game';
 import type { EmployeeState } from '../sim/types';
 import { ALWAYS_LIT, BH, buildWalls, BW, DESKS, doorOpenings, ENTRANCE, FURNITURE, type Furn, NOC_SCREEN, RESTROOM, ROOMS, SEATS, SPARE_WALL_PORTS, T, type WallSeg } from '../world/layout';
 import { cachedRoute } from './cables';
+import { drawPackets, type PacketMode } from './packets';
 import { type Bounds, layoutRoomSigns, overlaps, ROOM_SIGN_PAD_X } from './roomSigns';
 import { drawBubble, drawPerson, drawWarning, led, LED, roundRect, shade } from './sprites';
 import { DRIVEWAY, LOT, ROADS, Traffic } from './traffic';
@@ -20,6 +21,7 @@ export interface ViewState {
   selectedEmp: string | null;
   hover: Hit | null;
   cables: 'auto' | 'all' | 'off';
+  packets: PacketMode;
   overlay: 'none' | 'wifi' | 'health';
   labels: boolean;
   reducedMotion: boolean;
@@ -719,6 +721,7 @@ export class OfficeRenderer {
     if (view.overlay === 'health' && game.hasUpgrade('nms')) this.drawHealth(ctx, game);
     this.drawNight(ctx, game);
     this.traffic.drawNightLights(ctx, 1 - daylight(s.t));
+    drawPackets(ctx, game, view.packets, view.reducedMotion, timeSec, cam.zoom);
     const roomSigns = this.drawRoomLabels(ctx, cam);
     if (view.labels) this.drawDeviceLabels(ctx, game, cam, view, roomSigns);
     this.drawPeopleLabels(ctx, game, cam, view, roomSigns);

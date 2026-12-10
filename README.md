@@ -32,7 +32,7 @@ The Windows app imports existing saves and autosaves to `%APPDATA%\Packet Patrol
 
 ## Architecture
 - `src/net/` – stateful network model and engine (L1 link/PoE → L2 VLANs/trunks/STP/MAC tables → L3 routing/ARP/ACL/NAT, DHCP, DNS, Wi-Fi), plus CLIs in `net/cli/` (IOS, Windows, Linux).
-- `src/incidents/` includes 43 scenarios with symptoms, hints and outcome-based verification. The incident director manages pacing in `sim/game.ts`. The full game scores impact, captured probes, escalation, and verified recovery.
+- `src/incidents/` includes 45 scenarios with symptoms, hints and outcome-based verification. The incident director manages pacing in `sim/game.ts`. The full game scores impact, captured probes, escalation, and verified recovery.
 - `src/world/` – office layout, roster, pathfinding, employee behaviour.
 - `src/sim/` manages the clock, productivity, economy, inbox, tasks, manager, desktop saves, and deterministic simulation steps.
 - `src/render/` – procedural Canvas 2D renderer (no external assets). `src/ui/` – React panels.

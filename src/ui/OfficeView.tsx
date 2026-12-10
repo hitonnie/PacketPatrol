@@ -29,7 +29,7 @@ export function OfficeView() {
   const { game, ui, select, selectEmp, openDevice, setDrawer, cameraRef } = useUi();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderer = useMemo(() => new OfficeRenderer(), []);
-  const viewRef = useRef<ViewState>({ selected: null, selectedEmp: null, hover: null, cables: 'auto', overlay: 'none', labels: true, reducedMotion: false });
+  const viewRef = useRef<ViewState>({ selected: null, selectedEmp: null, hover: null, cables: 'auto', packets: 'mine', overlay: 'none', labels: true, reducedMotion: false });
   const [tip, setTip] = useState<{ x: number; y: number; lines: string[] } | null>(null);
   const [cursor, setCursor] = useState<'grab' | 'grabbing' | 'pointer'>('grab');
   const drag = useRef<{ id: number; x: number; y: number; cx: number; cy: number; moved: number } | null>(null);
@@ -39,6 +39,7 @@ export function OfficeView() {
     selected: ui.selected,
     selectedEmp: ui.selectedEmp,
     cables: ui.cables,
+    packets: ui.packets,
     overlay: ui.overlay,
     labels: game.s.settings.labels,
     reducedMotion: game.s.settings.reducedMotion,

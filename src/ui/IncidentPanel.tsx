@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { money } from '../core/money';
 import { fmtClock, fmtDuration } from '../core/time';
 import { SEV_LABEL, SLA } from '../sim/game';
 import type { Incident } from '../sim/types';
@@ -198,7 +199,8 @@ export function IncidentPanel() {
                 </span>
                 <span className="dim">{inc.id}</span>
                 <span className="grow" />
-                <b>+{inc.score}</b>
+                <b>+{inc.score} pts</b>
+                {!!inc.payout && <b className="tone-good">+{money(inc.payout)}</b>}
               </div>
               <div style={{ fontWeight: 700, margin: '4px 0' }}>{inc.title}</div>
               <div>

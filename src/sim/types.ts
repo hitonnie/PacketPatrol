@@ -90,6 +90,7 @@ export interface Incident {
   checklist: IncidentChecklistItem[];
   fixedSince: number | null;
   score: number;
+  payout?: number;
   rootCause: string;
   fixSummary: string;
   verified: boolean;
@@ -125,6 +126,7 @@ export interface Task {
   checkArgs: Record<string, unknown>;
   due: number | null;
   reward: number;
+  payout?: number;
   requester: string | null;
   failed: boolean;
 }
@@ -197,5 +199,6 @@ export interface GameState {
   seq: number;
   stats: { resolved: number; breaches: number; commands: number; hintsUsed: number; securityResolved: number };
   lastDailyReport: number;
+  lastWorkOrderDay?: number;
   ispRestoreAt: number;
 }

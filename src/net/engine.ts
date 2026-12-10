@@ -124,6 +124,20 @@ export interface FwdResult {
   srcIp: string;
 }
 
+export interface PacketLeg {
+  source: string;
+  links: string[];
+  viaWireless: string | null;
+  wirelessDestination?: { ap: string; device: string };
+  end: string | null;
+  failed: boolean;
+}
+
+export interface PacketExchange {
+  request: PacketLeg;
+  reply?: PacketLeg;
+}
+
 export interface PathCheck {
   ok: boolean;
   fwd: FwdResult;
@@ -164,6 +178,8 @@ export interface UserFlow {
   src: string;
   dstIp: string;
   mbps: number;
+  proto?: 'tcp' | 'udp';
+  port?: number;
 }
 
 const BOOT_MIN: Record<string, number> = { switch: 6, l3switch: 8, firewall: 7, ap: 4, pc: 3, laptop: 2, printer: 3, server: 5, iot: 2, rogue: 1, isp: 3 };
@@ -221,6 +237,17 @@ export class NetEngine {
   /** link id → Mbps carried last minute */
   linkLoad = new Map<string, number>();
   loadEpoch = 0;
+  backgroundPackets: PacketLeg[] = [];
+  onPacket: ((exchange: PacketExchange) => void) | null = null;
+
+  private packetLeg(source: string, path: FwdResult): PacketLeg {
+    const end = path.failDev ?? path.dstDev;
+    const endAp = end && this.c.wlan.get(end)?.ap;
+    return {
+      source, links: path.links, viaWireless: path.viaWireless, end, failed: !path.ok,
+      wirelessDestination: endAp && end !== source ? { ap: endAp, device: end! } : undefined,
+    };
+  }
   fwCpu = 9;
   coreCpu = 14;
   /** set when DoS traffic is being processed by the firewall */
@@ -1240,6 +1267,20 @@ export class NetEngine {
 
   /** Full round trip: forward with ACLs, then the reply path. */
   roundTrip(srcId: string, dstIp: string, proto: 'tcp' | 'udp' | 'icmp', port: number, count = true, srcIpOverride?: string): PathCheck {
+    const result = this.performRoundTrip(srcId, dstIp, proto, port, count, srcIpOverride);
+    if (this.onPacket) {
+      const request = this.packetLeg(srcId, result.fwd);
+      const noEcho = proto === 'icmp' && result.fwd.external?.icmp === false;
+      if (noEcho) request.failed = true;
+      this.onPacket({
+        request,
+        reply: !noEcho && result.rev && result.fwd.dstDev ? this.packetLeg(result.fwd.dstDev, result.rev) : undefined,
+      });
+    }
+    return result;
+  }
+
+  private performRoundTrip(srcId: string, dstIp: string, proto: 'tcp' | 'udp' | 'icmp', port: number, count: boolean, srcIpOverride?: string): PathCheck {
     const flowKey = `${srcId}>${dstIp}:${proto}/${port}`;
     const fwd = this.forward(srcId, dstIp, proto, port, { checkAcl: true, flowKey, count, srcIp: srcIpOverride });
     if (!fwd.ok) return { ok: false, fwd, rev: null, quality: 0, latencyMs: 0, lossPct: 100 };
@@ -1316,8 +1357,9 @@ export class NetEngine {
       latency += loss * 150;
       latency += 14 + (hash(fwd.external.ip) % 20);
       if (this.net.ispOutage && this.net.lteBackup) {
-        q *= 0.7;
-        latency += 45;
+        const fasterStandby = (this.net.standbyMbps ?? 50) > 50;
+        q *= fasterStandby ? 0.9 : 0.7;
+        latency += fasterStandby ? 22 : 45;
       }
     }
     return { quality: Math.max(0, Math.min(1, q)), latency: Math.round(latency * 10) / 10 };
@@ -1333,7 +1375,7 @@ export class NetEngine {
       const o = this.oper(ia);
       cap = o.speedMbps || ia.maxMbps;
     }
-    if (l.kind === 'wan') cap = this.net.ispOutage && this.net.lteBackup ? 50 : this.net.ispMbps;
+    if (l.kind === 'wan') cap = this.net.ispOutage && this.net.lteBackup ? (this.net.standbyMbps ?? 50) : this.net.ispMbps;
     return load / Math.max(1, cap);
   }
 
@@ -1342,6 +1384,7 @@ export class NetEngine {
 
   resolve(srcId: string, name: string): DnsResult {
     void this.c;
+    if (this.onPacket) return this.resolveUncached(srcId, name);
     const key = `${srcId}|${name}|${this.net.version}`;
     const hit = this.dnsCache.get(key);
     if (hit) return hit;
@@ -1442,6 +1485,7 @@ export class NetEngine {
 
   checkService(srcId: string, host: string, proto: 'tcp' | 'udp', port: number): ServiceCheck {
     void this.c;
+    if (this.onPacket) return this.withServiceQuality(srcId, this.checkServiceUncached(srcId, host, proto, port));
     const key = `${srcId}|${host}|${proto}|${port}|${this.net.version}|${this.loadEpoch}`;
     const hit = this.svcCache.get(key);
     if (hit) return hit;
@@ -1452,14 +1496,16 @@ export class NetEngine {
       base = this.checkServiceUncached(srcId, host, proto, port);
       this.svcBase.set(bkey, base);
     }
-    let r = base.r;
-    if (r.ok && base.fwd) {
-      const { quality, latency } = this.pathQuality(srcId, base.fwd, base.rev);
-      r = { ...r, quality, latencyMs: latency, stage: quality < 0.6 ? 'quality' : 'ok', detail: quality < 0.6 ? 'very slow / packet loss' : '' };
-    }
+    const result = this.withServiceQuality(srcId, base);
     if (this.svcCache.size > 3000) this.svcCache.clear();
-    this.svcCache.set(key, r);
-    return r;
+    this.svcCache.set(key, result);
+    return result;
+  }
+
+  private withServiceQuality(srcId: string, base: { r: ServiceCheck; fwd: FwdResult | null; rev: FwdResult | null }): ServiceCheck {
+    if (!base.r.ok || !base.fwd) return base.r;
+    const { quality, latency } = this.pathQuality(srcId, base.fwd, base.rev);
+    return { ...base.r, quality, latencyMs: latency, stage: quality < 0.6 ? 'quality' : 'ok', detail: quality < 0.6 ? 'very slow / packet loss' : '' };
   }
 
   private checkServiceUncached(srcId: string, host: string, proto: 'tcp' | 'udp', port: number): { r: ServiceCheck; fwd: FwdResult | null; rev: FwdResult | null } {
@@ -1676,22 +1722,27 @@ export class NetEngine {
   minuteTick(userFlows: UserFlow[]): void {
     this.loadEpoch++;
     const load = new Map<string, number>();
+    const routes: PacketLeg[] = [];
+    const record = (source: string, path: FwdResult) => {
+      if (path.links.length) routes.push(this.packetLeg(source, path));
+    };
     const add = (links: string[], mbps: number) => {
       for (const l of new Set(links)) load.set(l, (load.get(l) ?? 0) + mbps);
     };
     for (const f of userFlows) {
-      const r = this.forward(f.src, f.dstIp, 'tcp', 443, { checkAcl: true, flowKey: `u${f.src}`, count: true });
-      if (r.ok) add(r.links, f.mbps);
-      if (r.ok && r.external) add(this.wanLinks(), f.mbps);
+      const r = this.forward(f.src, f.dstIp, f.proto ?? 'tcp', f.port ?? 443, { checkAcl: true, flowKey: `u${f.src}`, count: true });
+      add(r.links, f.mbps);
+      record(f.src, r);
     }
     let fwDos = 0;
     for (const f of this.net.flows) {
       f.blockedAt = null;
       if (f.src === 'internet') {
         if (this.net.ispUpstreamFilter && f.kind === 'dos') continue;
-        // arrives on the WAN link regardless of ACLs
-        add(this.wanLinks(), f.mbps);
         const r = this.forward('isp-gw', f.dstIp, f.proto, f.port, { srcIp: f.srcIp, checkAcl: true, flowKey: f.id, count: true });
+        // Provider traffic consumes the WAN even when the firewall drops it.
+        add([...this.wanLinks(), ...r.links], f.mbps);
+        record('isp-gw', r);
         if (!r.ok && r.code === 'acl') {
           f.blockedAt = r.aclHit?.dev ?? 'acl';
           fwDos += f.mbps * 0.08; // ACL drops are cheap
@@ -1707,17 +1758,24 @@ export class NetEngine {
         continue;
       }
       const r = this.forward(f.src, f.dstIp, f.proto, f.port, { checkAcl: true, flowKey: f.id, count: true });
+      record(f.src, r);
+      const mbps = f.kind === 'backup' && this.net.backupRateLimit
+        ? Math.min(f.mbps, this.net.ispMbps * this.net.backupRateLimit) : f.mbps;
       if (!r.ok) {
         f.blockedAt = r.aclHit?.dev ?? r.failDev ?? 'path';
-        if (r.links.length) add(r.links, f.mbps);
+        if (r.links.length) add(r.links, mbps);
         continue;
       }
-      add(r.links, f.mbps);
-      if (r.external) add(this.wanLinks(), f.mbps);
+      add(r.links, mbps);
     }
     this.linkLoad = load;
-    this.fwOverload = Math.max(0, Math.min(0.85, (fwDos - 60) / 300));
-    this.fwCpu = Math.round(Math.min(99, 9 + fwDos / 3 + (hash(String(this.loadEpoch)) % 5)));
+    // Rotate a small sample over the full set of real forwarded paths.
+    const sampleSize = Math.min(routes.length, 8);
+    this.backgroundPackets = Array.from({ length: sampleSize }, (_, index) =>
+      routes[(this.loadEpoch + Math.floor(index * routes.length / sampleSize)) % routes.length]);
+    const effectiveDosLoad = fwDos / (this.net.firewallCapacity ?? 1);
+    this.fwOverload = Math.max(0, Math.min(0.85, (effectiveDosLoad - 60) / 300));
+    this.fwCpu = Math.round(Math.min(99, 9 + effectiveDosLoad / 3 + (hash(String(this.loadEpoch)) % 5)));
     this.coreCpu = 12 + (hash(`c${this.loadEpoch}`) % 6);
     // interface counters
     for (const l of Object.values(this.net.links)) {

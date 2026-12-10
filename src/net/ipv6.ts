@@ -1,4 +1,4 @@
-import type { NetEngine } from './engine';
+import type { NetEngine, PacketLeg } from './engine';
 import type { Device, Iface, StaticRoute6 } from './model';
 
 export function ipv6Address(value: string): string | null {
@@ -53,28 +53,34 @@ export function traceIpv6(engine: NetEngine, source: string, target: string): { 
   const walk = (origin: string, destination: string) => {
     let device = engine.dev(origin);
     const visited = new Set<string>();
+    const leg: PacketLeg = { source: origin, links: [], viaWireless: null, end: origin, failed: false };
     const hops: string[] = [];
     while (device && !visited.has(device.id)) {
       visited.add(device.id);
       hops.push(device.name);
-      if (endpoints.some((entry) => entry.device === device && entry.address === destination)) return { ok: true, hops, detail: 'Reply received' };
+      leg.end = device.id;
+      if (endpoints.some((entry) => entry.device === device && entry.address === destination)) return { ok: true, hops, detail: 'Reply received', leg };
       const routes = ipv6Routes(engine, device);
       const route = routes.find((entry) => ipv6Matches(destination, entry.address, entry.prefix));
       const nextHop = route ? route.nextHop ?? destination : device.host?.ipv6Gateway;
       const iface = route?.iface ?? (nextHop ? routes.find((entry) => !entry.nextHop && ipv6Matches(nextHop, entry.address, entry.prefix))?.iface : undefined);
-      if (!nextHop || !iface) return fail(hops, device.name + ': no IPv6 route');
+      if (!nextHop || !iface) return { ...fail(hops, device.name + ': no IPv6 route'), leg };
       const segment = engine.segOfIface(iface.id);
       const neighbor = segment === undefined ? undefined : endpoints.find((entry) => entry.address === nextHop && engine.segOfIface(entry.iface.id) === segment);
-      if (!neighbor) return fail(hops, device.name + ': no IPv6 neighbor response from ' + nextHop);
+      if (!neighbor) return { ...fail(hops, device.name + ': no IPv6 neighbor response from ' + nextHop), leg };
+      if (engine.onPacket) leg.links.push(...engine.l2Path('if:' + iface.id, 'if:' + neighbor.iface.id));
       device = neighbor.device;
     }
-    return fail(hops, 'IPv6 routing loop');
+    return { ...fail(hops, 'IPv6 routing loop'), leg };
   };
   const src = endpoints.find((entry) => entry.device.id === source);
   const dst = endpoints.find((entry) => entry.address === address);
   if (!address || !src) return fail([], 'Check the IPv6 destination and source address.');
   const forward = walk(source, address);
-  if (!forward.ok || !dst) return forward;
-  const reply = walk(dst.device.id, src.address);
-  return reply.ok ? forward : fail(forward.hops, 'Reply path: ' + reply.detail);
+  const reply = forward.ok && dst ? walk(dst.device.id, src.address) : null;
+  engine.onPacket?.({
+    request: { ...forward.leg, failed: !forward.ok },
+    reply: reply ? { ...reply.leg, failed: !reply.ok } : undefined,
+  });
+  return !reply || reply.ok ? forward : fail(forward.hops, 'Reply path: ' + reply.detail);
 }

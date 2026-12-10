@@ -9,11 +9,12 @@ import { desktop } from '../core/platform';
 import { chance, int, makeRng, next, pick, range, type RngState, weighted } from '../core/rng';
 import { dayIndex, fmtClock, fmtDuration, isWeekend, MIN_PER_DAY, minuteOfDay } from '../core/time';
 import { complaint, type Failing, managerWelcome, NOISE, printerComplaint, thanks } from '../content/messages';
-import { SHOP, START_INVENTORY } from '../content/shop';
+import { SHOP, START_INVENTORY, type ShopItem } from '../content/shop';
+import { workOrder, workOrderKey } from '../content/workOrders';
 import { COLLATERAL, DEMO_SCENARIOS, SCENARIOS, scenarioById } from '../incidents/scenarios';
 import type { ScenarioDef, ScenarioHost, SolutionStep } from '../incidents/types';
 import { isUnsaved, restoreStartup, snapshotConfig } from '../net/config';
-import { bootMinutes, NetEngine } from '../net/engine';
+import { bootMinutes, NetEngine, type PacketExchange, type UserFlow } from '../net/engine';
 import { applyStatic, dhcpClientTick, dhcpRelease, dhcpRenew, enableDhcp } from '../net/hosts';
 import { isApipa, isValidIp, isValidMask } from '../net/ip';
 import { IosShell } from '../net/cli/ios';
@@ -103,7 +104,7 @@ export function newState(seed: number, opts: { tutorial: boolean; reproducible: 
     director: { nextAt: 8 * 60 + 25, lastScenarios: [], cycleSeen: [], nightSecurityDay: -1, counter: 0, collateralCooldown: 0 },
     inbox: [],
     tasks: [],
-    budget: 12000,
+    budget: 750,
     satisfaction: 70,
     productivity: 100,
     prodSamples: { day: 0, sum: 0, n: 0 },
@@ -129,6 +130,32 @@ export function newState(seed: number, opts: { tutorial: boolean; reproducible: 
 export class Game implements SimApi, ScenarioHost, PeopleHost {
   s: GameState;
   engine: NetEngine;
+  packetExchanges: { exchange: PacketExchange; started: number }[] = [];
+
+  capturePackets<T>(action: () => T): T {
+    const engine = this.engine;
+    const previous = engine.onPacket;
+    const started = performance.now() / 1000;
+    const traces: PacketExchange[] = [];
+    engine.onPacket = (exchange) => {
+      previous?.(exchange);
+      // Keep the last probes in a command, including the actual target after DNS.
+      traces.push(exchange);
+      if (traces.length > 3) traces.shift();
+    };
+    try {
+      return action();
+    } finally {
+      engine.onPacket = previous;
+      if (traces.length) {
+        const offset = (traces.length - 1) * 0.14;
+        this.packetExchanges = [
+          ...this.packetExchanges.filter((trace) => started - trace.started < 5),
+          ...traces.map((exchange, index) => ({ exchange, started: started + index * 0.14 - offset })),
+        ].slice(-4);
+      }
+    }
+  }
   nav: NavGrid;
   walls: WallSeg[];
   private shells = new Map<string, Shell>();
@@ -231,7 +258,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     return this.s.employees.find((e) => e.id === empId);
   }
   hasUpgrade(id: string): boolean {
-    return this.s.purchases.includes(id);
+    return this.s.purchases.includes(id) || (id === 'lte-backup' && this.s.net.lteBackup);
   }
   invalidate(): void {
     this.engine.invalidate();
@@ -585,6 +612,8 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       if (!isWeekend(s.t)) this.feed(`Day ${day + 1} — ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day % 7]}. ${s.meetings.length} meetings scheduled.`, 'info');
       this.addRequestTasks();
     }
+    // Give older saves their first shift checks when resumed during the workday.
+    if (mod < 1110) this.addWorkOrders(day);
     // night power blip (no UPS): reboots a switch and discards unsaved config
     if (mod >= 133 && mod < 134 && day >= 1 && !this.hasUpgrade('ups') && chance(s.rng.misc, 0.25)) this.powerBlip();
     // devices finishing boot need a recompute
@@ -660,7 +689,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   }
 
   private userFlows() {
-    const flows: { src: string; dstIp: string; mbps: number }[] = [];
+    const flows: UserFlow[] = [];
     for (const emp of this.s.employees) {
       if (!emp.present || emp.state !== 'working') continue;
       const d = this.deviceOf(emp.id);
@@ -669,7 +698,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       const svc = SERVICES_BY_DEPT[r.dept][int(this.s.rng.misc, 0, SERVICES_BY_DEPT[r.dept].length - 1)];
       const dst = this.engine.resolve(d.id, svc.host);
       if (!dst.ok || !dst.ip) continue;
-      flows.push({ src: d.id, dstIp: dst.ip, mbps: range(this.s.rng.misc, 0.5, r.dept === 'Design' ? 9 : 5) });
+      flows.push({ src: d.id, dstIp: dst.ip, proto: svc.proto, port: svc.port, mbps: range(this.s.rng.misc, 0.5, r.dept === 'Design' ? 9 : 5) });
     }
     return flows;
   }
@@ -1060,7 +1089,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const inc = this.openIncidents().find((incident) => incident.id === id);
     const probe = inc && this.ticketProbes(inc)[index];
     if (!inc || !probe) return { ok: false, msg: 'This test is unavailable.' };
-    const result = probe.run(this, inc);
+    const result = this.capturePackets(() => probe.run(this, inc));
     const evidence = (inc.response ??= { evidence: [] }).evidence;
     const recent = evidence.slice().reverse().find((entry) => entry.label === probe.label);
     if (!recent || recent.detail !== result.detail || this.now - recent.t >= 1) {
@@ -1104,7 +1133,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const inc = this.s.incidents.find((i) => i.id === id);
     if (!inc || inc.status !== 'open') return { ok: false, msg: 'Incident is not open.' };
     const def = scenarioById(inc.scenario)!;
-    if (def.resolved(this, inc)) {
+    if (this.capturePackets(() => def.resolved(this, inc))) {
       this.closeIncident(inc, true);
       return { ok: true, msg: `${inc.id} verified and closed.` };
     }
@@ -1144,6 +1173,8 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       };
       score += Object.values(report.points).reduce((total, points) => total + points, 0);
     }
+    inc.payout = this.budgetAward(({ 1: 300, 2: 230, 3: 170, 4: 120 })[inc.severity] * (verified ? 1 : 0.55));
+    s.budget += inc.payout;
     inc.score = score;
     s.score += score;
     s.stats.resolved++;
@@ -1154,7 +1185,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     inc.timeline.push({ t: s.t, msg: verified ? `Verified and closed (+${score} pts)` : `Auto-closed without verification (+${score} pts)` });
     def.cleanup?.(this, inc);
     this.feed(`${inc.id} ${verified ? 'resolved' : 'auto-closed (unverified)'} in ${fmtDuration(s.t - (inc.reportedAt ?? inc.createdAt))} — +${score} pts. Root cause: ${inc.rootCause}`, 'good');
-    this.toast({ kind: 'good', title: `${inc.id} closed — +${score} pts`, body: inc.rootCause, incidentId: inc.id });
+    this.toast({ kind: 'good', title: `${inc.id} closed · +${score} pts · +${money(inc.payout)}`, body: inc.rootCause, incidentId: inc.id });
     if (inSla && inc.severity <= 2 && verified && chance(s.rng.misc, 0.7)) this.managerMsg(`Nice work on ${inc.id}`, `Thanks for sorting out "${inc.title}" so quickly (${fmtDuration(elapsed)}). That's exactly what we need.\n\n— Dana`, 'praise');
     // follow-up: unsaved configuration on devices you changed
     const touched = new Set(s.changes.filter((c) => c.t >= inc.createdAt - 1).map((c) => c.dev));
@@ -1459,8 +1490,9 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
         }
         if (s.net.ispTicketOpen) return { ok: true, msg: 'A ticket is already open with the ISP.' };
         s.net.ispTicketOpen = true;
-        if (s.net.ispLoss && s.net.ispLoss.repairAt === null) s.net.ispLoss.repairAt = s.t + 12;
-        if (s.net.ispOutage) s.ispRestoreAt = Math.min(s.ispRestoreAt, s.t + range(s.rng.misc, 25, 45));
+        const priority = this.hasUpgrade('isp-priority');
+        if (s.net.ispLoss && s.net.ispLoss.repairAt === null) s.net.ispLoss.repairAt = s.t + (priority ? 6 : 12);
+        if (s.net.ispOutage) s.ispRestoreAt = Math.min(s.ispRestoreAt, s.t + (priority ? range(s.rng.misc, 12, 22) : range(s.rng.misc, 25, 45)));
         this.feed('Opened ticket #CX-48817 with the ISP.', 'info');
         return done('opened ISP ticket', false);
       }
@@ -1480,15 +1512,26 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   // ===========================================================================
   // Shop
 
+  shopBlock(item: ShopItem): string | null {
+    if (item.kind === 'upgrade' && this.s.purchases.includes(item.id)) return 'Already purchased.';
+    const net = this.s.net;
+    if (item.id === 'isp-750' && net.ispMbps >= 750) return 'Your primary circuit already meets this speed.';
+    if (item.id === 'lte-backup' && net.lteBackup) return 'A standby circuit is already active.';
+    return this.s.budget < item.price ? `Not enough budget (${money(this.s.budget)} available).` : null;
+  }
+
   buy(itemId: string): ActionResult {
     const item = SHOP.find((x) => x.id === itemId);
     if (!item) return { ok: false, msg: 'Unknown item' };
     const s = this.s;
-    if (item.kind === 'upgrade' && s.purchases.includes(itemId)) return { ok: false, msg: 'Already purchased.' };
-    if (s.budget < item.price) return { ok: false, msg: `Not enough budget (${money(s.budget)} available).` };
+    const blocked = this.shopBlock(item);
+    if (blocked) return { ok: false, msg: blocked };
     s.budget -= item.price;
-    if (item.kind === 'consumable') s.inventory[itemId] = (s.inventory[itemId] ?? 0) + (item.qty ?? 1);
-    else {
+    if (item.kind === 'consumable') {
+      for (const [part, quantity] of Object.entries(item.stock ?? { [itemId]: item.qty ?? 1 })) {
+        s.inventory[part] = (s.inventory[part] ?? 0) + quantity;
+      }
+    } else {
       s.purchases.push(itemId);
       this.applyUpgrade(itemId);
     }
@@ -1521,8 +1564,29 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
         }
         break;
       }
+      case 'isp-750':
       case 'isp-1g':
-        net.ispMbps = 1000;
+        net.ispMbps = id === 'isp-750' ? 750 : 1000;
+        this.engine.iface('fw-edge', 'GigabitEthernet0/0/0')!.description = `OUTSIDE - ISP circuit ${net.ispMbps}M`;
+        break;
+      case 'lte-150':
+        net.lteBackup = true;
+        net.standbyMbps = 150;
+        break;
+      case 'edge-firewall':
+        this.dev('fw-edge').model = 'Edge Firewall (high capacity)';
+        net.firewallCapacity = 2;
+        break;
+      case 'ap-refresh':
+        for (const ap of Object.values(net.devices).filter((device) => device.ap)) {
+          ap.model = 'Office Wi-Fi 6 AP';
+          ap.ap!.rangePx *= 1.15;
+          ap.ap!.drawW -= 6;
+          ap.poeW -= 6;
+        }
+        break;
+      case 'backup-limit':
+        net.backupRateLimit = 0.2;
         break;
       case 'lte-backup':
         net.lteBackup = true;
@@ -1572,13 +1636,64 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     this.touch();
   }
 
+  budgetAward(base: number): number {
+    const rankFactor = 1 + (rankProgress(this.s.score).level - 1) * 0.06;
+    const confidenceFactor = 0.75 + this.s.satisfaction * 0.0045;
+    return Math.round(base * rankFactor * confidenceFactor);
+  }
+
+  taskPayout(task: Task): number {
+    if (task.done) return task.payout ?? (task.reward >= 50 ? task.reward : 0);
+    const base = task.reward >= 50 ? task.reward : task.kind === 'followup' ? 75 : 0;
+    return this.budgetAward(base);
+  }
+
+  private addWorkOrders(day: number): void {
+    const s = this.s;
+    if (this.demo || isWeekend(s.t) || (s.lastWorkOrderDay ?? -1) >= day) return;
+    s.lastWorkOrderDay = day;
+    const shift = Math.floor(day / 7) * 5 + day % 7;
+    for (let slot = 0; slot < 2; slot++) {
+      const key = workOrderKey(shift * 2 + slot, s.seed);
+      const order = workOrder(key)!;
+      this.addTask({
+        title: order.title, detail: order.detail, kind: 'request', incidentId: null, check: 'work-order',
+        checkArgs: { key }, due: day * MIN_PER_DAY + 1110, reward: 100 + slot * 15, requester: 'NOC shift lead',
+      });
+    }
+  }
+
+  runWorkOrder(id: string): ActionResult {
+    const task = this.s.tasks.find((item) => item.id === id);
+    if (!task || task.check !== 'work-order' || task.done || task.failed) return { ok: false, msg: 'This check is unavailable.' };
+    const order = workOrder(String(task.checkArgs.key));
+    if (!order || !this.capturePackets(() => order.test(this.engine))) return { ok: false, msg: order?.detail ?? 'This check is unavailable.' };
+    this.completeTask(task);
+    return { ok: true, msg: `Check passed. Added ${money(task.payout ?? 0)} to the budget.` };
+  }
+
+  private completeTask(task: Task): void {
+    const s = this.s;
+    const payout = this.taskPayout(task);
+    task.done = true;
+    task.doneAt = s.t;
+    task.payout = payout;
+    s.budget += payout;
+    s.satisfaction = Math.min(100, s.satisfaction + (task.check === 'work-order' ? 1 : task.kind === 'request' ? 3 : Math.min(2, task.reward)));
+    s.score += task.check === 'work-order' ? 45 : task.kind === 'request' ? 120 : 40;
+    this.feed(`Task complete: ${task.title} (+${money(payout)})`, 'good');
+    this.toast({ kind: 'good', title: `Task done: ${task.title} · +${money(payout)}` });
+    this.touch();
+  }
+
   private addRequestTasks(): void {
     const s = this.s;
     const day = dayIndex(s.t);
+    this.addWorkOrders(day);
     if (day === 0 && !s.tasks.some((t) => t.check === 'provision')) {
       this.addTask({
         title: 'Provision desk ENG-11 for a new engineer',
-        detail: `Sam Rivera starts tomorrow at desk ENG-11 (SW-ENG Gi1/0/11). Put the port in VLAN 10, give it a description, and bring it up ('no shutdown'). Reward: ${money(300)} and manager confidence.`,
+        detail: `Sam Rivera starts tomorrow at desk ENG-11 (SW-ENG Gi1/0/11). Put the port in VLAN 10, give it a description, and bring it up ('no shutdown').`,
         kind: 'request',
         incidentId: null,
         check: 'provision',
@@ -1591,7 +1706,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (day === 1 && !s.tasks.some((t) => t.check === 'blockhost')) {
       this.addTask({
         title: 'Block a known-malicious domain at the firewall',
-        detail: `Security asks you to block all traffic from inside to 185.220.101.47 (update-check.xyz) on FW-EDGE. Add a deny entry ABOVE the permit in the INSIDE-OUT ACL. Reward: ${money(250)}.`,
+        detail: `Security asks you to block all traffic from inside to 185.220.101.47 (update-check.xyz) on FW-EDGE. Add a deny entry ABOVE the permit in the INSIDE-OUT ACL.`,
         kind: 'request',
         incidentId: null,
         check: 'blockhost',
@@ -1604,7 +1719,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (day === 2 && !s.tasks.some((t) => t.check === 'provision' && t.checkArgs.port === 'GigabitEthernet1/0/7')) {
       this.addTask({
         title: 'Provision desk DSN-07 for a contractor',
-        detail: `A design contractor sits at DSN-07 (SW-DQA Gi1/0/7) from tomorrow. Configure the port as an access port in VLAN 20, add a description and enable it. Reward: ${money(300)}.`,
+        detail: `A design contractor sits at DSN-07 (SW-DQA Gi1/0/7) from tomorrow. Configure the port as an access port in VLAN 20, add a description and enable it.`,
         kind: 'request',
         incidentId: null,
         check: 'provision',
@@ -1636,17 +1751,11 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
         ok = sw.ios!.dhcpSnooping.enabled && sw.ios!.dhcpSnooping.vlans.includes(30) && !!sw.ifaces.find((i) => i.name === 'GigabitEthernet1/1/1')?.dhcpSnoopTrust;
       }
       if (ok) {
-        t.done = true;
-        t.doneAt = s.t;
-        if (t.reward >= 50) s.budget += t.reward;
-        s.satisfaction = Math.min(100, s.satisfaction + (t.kind === 'request' ? 3 : t.reward));
-        s.score += t.kind === 'request' ? 120 : 40;
-        this.feed(`Task complete: ${t.title}${t.reward >= 50 ? ` (+${money(t.reward)})` : ''}`, 'good');
-        this.toast({ kind: 'good', title: `Task done: ${t.title}` });
+        this.completeTask(t);
       } else if (t.due && s.t > t.due) {
         t.failed = true;
-        s.satisfaction = Math.max(0, s.satisfaction - 3);
-        this.feed(`Task overdue: ${t.title}`, 'bad');
+        if (t.check !== 'work-order') s.satisfaction = Math.max(0, s.satisfaction - 3);
+        if (t.check !== 'work-order') this.feed(`Task overdue: ${t.title}`, 'bad');
       }
     }
   }
@@ -1669,8 +1778,9 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const resolved = todays.filter((i) => i.status === 'resolved').length;
     const open = s.incidents.filter((i) => i.status !== 'resolved').length;
     const breaches = todays.filter((i) => i.breached).length;
-    const allowance = Math.max(600, Math.round(1200 + Math.max(0, avg - 60) * 55 + resolved * 150 - breaches * 200));
+    const allowance = this.budgetAward(500);
     s.budget += allowance;
+    if (this.hasUpgrade('noc-coaching')) s.hintTokens++;
     s.satisfaction = Math.max(0, Math.min(100, s.satisfaction + Math.max(-5, Math.min(5, (avg - 80) / 4))));
     s.days.push({ day, avgProductivity: Math.round(avg), incidentsResolved: resolved, incidentsOpen: open, slaBreaches: breaches, allowance, score: s.score });
     const tone = avg >= 90 ? 'Great day.' : avg >= 75 ? 'Solid day overall.' : avg >= 60 ? 'A rough day — people lost a lot of time.' : 'That was a bad day for the business.';

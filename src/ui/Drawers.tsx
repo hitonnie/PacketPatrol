@@ -65,114 +65,84 @@ function Inbox() {
   const { game, ui, setUi, setDrawer, showIncident } = useUi();
   const [filter, setFilter] = useState<'all' | 'unread' | 'incident' | 'starred' | 'archived'>('all');
   const mails = game.s.inbox
-    .filter((m) => (filter === 'archived' ? m.archived : !m.archived))
-    .filter((m) => (filter === 'unread' ? !m.read : filter === 'incident' ? !!m.incidentId : filter === 'starred' ? m.starred : true))
-    .slice()
+    .filter((m) => filter === 'archived' ? m.archived : !m.archived)
+    .filter((m) => filter === 'unread' ? !m.read : filter === 'incident' ? !!m.incidentId : filter === 'starred' ? m.starred : true)
     .reverse();
-  const sel = game.s.inbox.find((m) => m.id === ui.inboxSel) ?? null;
-  const open = (m: Email) => {
-    m.read = true;
-    setUi((u) => ({ ...u, inboxSel: m.id }));
-    game.touch();
-  };
+  const selected = game.s.inbox.find((m) => m.id === ui.inboxSel);
+  const senderDevice = selected && selected.from !== 'system' ? game.deviceOf(selected.from) : null;
   const unread = game.s.inbox.filter((m) => !m.read && !m.archived).length;
+
   return (
     <>
-      <div className="tabs" role="tablist">
-        {(['all', 'unread', 'incident', 'starred', 'archived'] as const).map((f) => (
-          <button key={f} className="tab" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}>
-            {f === 'incident' ? 'Incident-related' : f[0].toUpperCase() + f.slice(1)}
-            {f === 'unread' && unread ? ` (${unread})` : ''}
+      <div className="tabs inbox-filters" role="tablist" aria-label="Filter inbox">
+        {(['all', 'unread', 'incident', 'starred', 'archived'] as const).map((value) => (
+          <button key={value} className="tab" role="tab" aria-selected={filter === value} onClick={() => setFilter(value)}>
+            {value === 'incident' ? 'Incidents' : value[0].toUpperCase() + value.slice(1)}
+            {value === 'unread' && unread ? ` (${unread})` : ''}
           </button>
         ))}
         <span className="grow" />
-        <button
-          className="btn small ghost"
-          onClick={() => {
-            for (const m of game.s.inbox) m.read = true;
-            game.touch();
-          }}
-        >
-          Mark all read
-        </button>
+        <button className="btn small ghost" onClick={() => {
+          for (const message of game.s.inbox) message.read = true;
+          game.touch();
+        }}>Mark all read</button>
       </div>
-      <div className="drawer-split">
-        <div style={{ overflow: 'auto', borderRight: '1px solid var(--border)' }} role="list" aria-label="Messages">
-          {mails.length === 0 && <div className="muted" style={{ padding: 14 }}>No messages.</div>}
-          {mails.map((m) => (
-            <button
-              key={m.id}
-              role="listitem"
-              onClick={() => open(m)}
-              className="btn ghost"
-              style={{ display: 'block', width: '100%', textAlign: 'left', borderRadius: 0, borderBottom: '1px solid var(--border)', padding: '8px 10px', background: sel?.id === m.id ? 'var(--sel)' : undefined, boxShadow: 'none', whiteSpace: 'normal' }}
-            >
-              <div className="row" style={{ gap: 6 }}>
-                {!m.read && <span className="dot" style={{ background: 'var(--accent)' }} aria-label="unread" />}
-                <span style={{ fontWeight: m.read ? 500 : 800, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.fromName}</span>
-                <span className="dim mono" style={{ fontSize: 12.5 }}>
-                  {fmtClock(m.t)}
+      <div className="drawer-split inbox-split">
+        <ul className="inbox-list" aria-label="Messages">
+          {mails.length === 0 && <li className="inbox-empty muted">No messages.</li>}
+          {mails.map((message) => (
+            <li key={message.id}>
+              <button type="button" className="inbox-message" aria-current={selected?.id === message.id ? 'true' : undefined}
+                data-unread={!message.read} onClick={() => {
+                  message.read = true;
+                  setUi((state) => ({ ...state, inboxSel: message.id }));
+                  game.touch();
+                }}>
+                <span className="row inbox-message-meta">
+                  {!message.read && <span className="dot inbox-unread" aria-label="Unread" />}
+                  <span className="inbox-sender">{message.fromName}</span>
+                  <span className="inbox-time">{fmtClock(message.t)}</span>
                 </span>
-              </div>
-              <div style={{ fontSize: 14.5, fontWeight: m.read ? 400 : 700, margin: '2px 0' }}>{m.subject}</div>
-              <span className="chip" style={{ color: KIND_LABEL[m.kind].color, borderColor: KIND_LABEL[m.kind].color, fontSize: 11.5 }}>
-                {KIND_LABEL[m.kind].label}
-              </span>
-              {m.starred && <Icon name="star" size={14} style={{ color: 'var(--gold)', marginLeft: 6 }} />}
-            </button>
+                <span className="inbox-subject">{message.subject}</span>
+                <span className="row inbox-message-tags">
+                  <span className="chip" style={{ color: KIND_LABEL[message.kind].color, '--pb': KIND_LABEL[message.kind].color } as React.CSSProperties}>
+                    {KIND_LABEL[message.kind].label}
+                  </span>
+                  {message.starred && <Icon name="star" size={14} style={{ color: 'var(--gold)' }} />}
+                </span>
+              </button>
+            </li>
           ))}
-        </div>
-        <div style={{ overflow: 'auto', padding: '12px 14px' }}>
-          {sel ? (
-            <article>
-              <h3 style={{ margin: '0 0 4px' }}>{sel.subject}</h3>
-              <div className="muted" style={{ fontSize: 14 }}>
-                From <b>{sel.fromName}</b> · {fmtDay(sel.t)} {fmtClock(sel.t)}
-              </div>
-              <div className="row wrap" style={{ margin: '10px 0' }}>
-                {sel.incidentId && (
+        </ul>
+        <div className="inbox-reader">
+          {selected ? (
+            <article className="inbox-article">
+              <h3>{selected.subject}</h3>
+              <div className="muted inbox-byline">From <b>{selected.fromName}</b> · {fmtDay(selected.t)} {fmtClock(selected.t)}</div>
+              <div className="row wrap inbox-actions">
+                {selected.incidentId && (
                   <button className="btn small primary" onClick={() => {
                     setDrawer(null);
-                    showIncident(sel.incidentId!);
-                  }}>
-                    <Icon name="warning" size={16} /> Open {sel.incidentId}
-                  </button>
+                    showIncident(selected.incidentId!);
+                  }}><Icon name="warning" size={16} /> Open {selected.incidentId}</button>
                 )}
-                {sel.from !== 'system' && game.deviceOf(sel.from) && (
-                  <button
-                    className="btn small"
-                    onClick={() => {
-                      const d = game.deviceOf(sel.from)!;
-                      setUi((u) => ({ ...u, selected: d.id }));
-                    }}
-                  >
+                {senderDevice && (
+                  <button className="btn small" onClick={() => setUi((state) => ({ ...state, selected: senderDevice.id }))}>
                     <Icon name="target" size={16} /> Select their computer
                   </button>
                 )}
-                <button
-                  className="btn small"
-                  onClick={() => {
-                    sel.starred = !sel.starred;
-                    game.touch();
-                  }}
-                >
-                  <Icon name="star" size={16} /> {sel.starred ? 'Unstar' : 'Star'}
-                </button>
-                <button
-                  className="btn small"
-                  onClick={() => {
-                    sel.archived = !sel.archived;
-                    game.touch();
-                  }}
-                >
-                  <Icon name="archive" size={16} /> {sel.archived ? 'Unarchive' : 'Archive'}
-                </button>
+                <button className="btn small" onClick={() => {
+                  selected.starred = !selected.starred;
+                  game.touch();
+                }}><Icon name="star" size={16} /> {selected.starred ? 'Unstar' : 'Star'}</button>
+                <button className="btn small" onClick={() => {
+                  selected.archived = !selected.archived;
+                  game.touch();
+                }}><Icon name="archive" size={16} /> {selected.archived ? 'Unarchive' : 'Archive'}</button>
               </div>
-              <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{sel.body}</div>
+              <div className="inbox-body">{selected.body}</div>
             </article>
-          ) : (
-            <div className="muted">Select a message. Users describe symptoms in their own words — read carefully, and don't take their diagnosis at face value.</div>
-          )}
+          ) : <p className="muted">Select a message to read the report.</p>}
         </div>
       </div>
     </>
@@ -184,8 +154,12 @@ function Inbox() {
 function Tasks() {
   const { game, showIncident } = useUi();
   const [note, setNote] = useState('');
+  const [checkResult, setCheckResult] = useState<{ id: string; ok: boolean; msg: string } | null>(null);
+  const [showPast, setShowPast] = useState(false);
   const open = game.openIncidents();
-  const tasks = game.s.tasks.filter((t) => t.kind !== 'note');
+  const tasks = game.s.tasks.filter((t) => t.kind !== 'note').reverse();
+  const activeTasks = tasks.filter((t) => !t.done && !t.failed);
+  const pastTasks = tasks.filter((t) => t.done || t.failed);
   const notes = game.s.tasks.filter((t) => t.kind === 'note');
   return (
     <div className="drawer-body">
@@ -213,28 +187,39 @@ function Tasks() {
           </ul>
         </div>
       ))}
-      <div className="section-title">Requests & follow-ups</div>
-      {tasks.length === 0 && <div className="muted">Nothing here yet.</div>}
-      {tasks
-        .slice()
-        .reverse()
-        .map((t) => (
+      <div className="row">
+        <div className="section-title grow">Requests & follow-ups</div>
+        {pastTasks.length > 0 && <button className="btn small" aria-pressed={showPast} onClick={() => setShowPast(!showPast)}>History ({pastTasks.length})</button>}
+      </div>
+      {activeTasks.length === 0 && !showPast && <div className="muted">No active requests.</div>}
+      {(showPast ? [...activeTasks, ...pastTasks] : activeTasks).map((t) => (
           <div key={t.id} className="card" style={{ marginBottom: 8, opacity: t.done || t.failed ? 0.7 : 1 }}>
             <div className="row" style={{ gap: 6 }}>
               <span className="box" style={{ width: 16, height: 16, borderRadius: 4, border: '1.5px solid var(--muted)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: t.done ? 'var(--good)' : undefined }}>
                 {t.done && <Icon name="check" size={14} />}
               </span>
               <b style={{ flex: 1, textDecoration: t.done ? 'line-through' : undefined }}>{t.title}</b>
-              {t.failed && <span className="chip sev-1">OVERDUE</span>}
-              {t.kind === 'request' && <span className="chip sev-4">REQUEST</span>}
+              {t.failed && <span className="chip sev-1">{t.check === 'work-order' ? 'EXPIRED' : 'OVERDUE'}</span>}
+              {t.kind === 'request' && <span className="chip sev-4">{t.check === 'work-order' ? 'SHIFT CHECK' : 'REQUEST'}</span>}
               {t.kind === 'followup' && <span className="chip sev-3">FOLLOW-UP</span>}
             </div>
             <p style={{ margin: '6px 0', fontSize: 15, lineHeight: 1.45 }}>{t.detail}</p>
             <div className="dim" style={{ fontSize: 14 }}>
               {t.requester ? `From ${t.requester} · ` : ''}
               {t.due ? `Due ${fmtDay(t.due)} ${fmtClock(t.due)} · ` : ''}
-              {t.done ? `Completed ${fmtClock(t.doneAt ?? 0)}` : 'Checked automatically when done'}
+              {t.done ? `Completed ${fmtClock(t.doneAt ?? 0)}` : !t.failed && t.check !== 'work-order' ? 'Checked automatically when done' : null}
             </div>
+            <div className="row" style={{ marginTop: 6 }}>
+              {!t.failed && game.taskPayout(t) > 0 && <b className="tone-good">+{money(game.taskPayout(t))}</b>}
+              <span className="grow" />
+              {t.check === 'work-order' && !t.done && !t.failed && (
+                <button className="btn small primary" onClick={() => setCheckResult({ id: t.id, ...game.runWorkOrder(t.id) })}>
+                  Run check
+                </button>
+              )}
+            </div>
+            {checkResult?.id === t.id && <div role="status" className={checkResult.ok ? 'tone-good' : 'tone-warn'}>{checkResult.msg}</div>}
+
           </div>
         ))}
       <div className="section-title">My notes</div>
@@ -313,7 +298,8 @@ function Shop() {
           <div className="section-title">{c}</div>
           {SHOP.filter((x) => x.category === c).map((item) => {
             const owned = item.kind === 'upgrade' && game.s.purchases.includes(item.id);
-            const afford = game.s.budget >= item.price;
+            const blocked = game.shopBlock(item);
+            const parts = Object.keys(item.stock ?? { [item.id]: item.qty ?? 1 });
             return (
               <div key={item.id} className="card" style={{ marginBottom: 8, opacity: owned ? 0.7 : 1 }}>
                 <div className="row">
@@ -327,17 +313,17 @@ function Shop() {
                   <b>Effect:</b> {item.effect}
                 </div>
                 <div className="row" style={{ marginTop: 6 }}>
-                  {item.kind === 'consumable' && <span className="dim">In stock: {game.s.inventory[item.id] ?? 0}</span>}
+                  {item.kind === 'consumable' && <span className="dim">In stock: {parts.map((part) => `${game.s.inventory[part] ?? 0} ${part}`).join(', ')}</span>}
                   <span className="grow" />
                   {owned ? (
                     <span className="tone-good">
                       <Icon name="check" size={16} /> Owned
                     </span>
                   ) : (
-                    <button className="btn small primary" disabled={!afford} onClick={() => {
+                    <button className="btn small primary" aria-label={blocked ? item.name + '. ' + blocked : 'Buy ' + item.name} disabled={!!blocked} onClick={() => {
                       const r = game.buy(item.id);
                       setMsg({ ok: r.ok, text: r.msg });
-                    }} title={afford ? 'Buy' : 'Not enough budget'}>
+                    }} title={blocked ?? 'Buy'}>
                       <Icon name="cart" size={16} /> Buy
                     </button>
                   )}

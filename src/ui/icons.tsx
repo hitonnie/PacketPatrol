@@ -47,6 +47,7 @@ const P: Record<string, string> = {
   user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 20a8 8 0 0 1 16 0',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7 M12 16.5v.01',
   skip: 'M5 5l9 7-9 7z M18 5v14',
+  packets: 'M3 7h13l-3-3m3 3-3 3 M21 17H8l3-3m-3 3 3 3 M5 17h.1 M19 7h.1',
   layers: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5',
   save: 'M5 3h12l3 3v15H5z M8 3v5h8V3 M8 21v-7h8v7',
 };

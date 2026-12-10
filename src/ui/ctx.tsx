@@ -25,6 +25,7 @@ export interface UiState {
   selected: string | null;
   selectedEmp: string | null;
   cables: 'auto' | 'all' | 'off';
+  packets: import('../render/packets').PacketMode;
   overlay: 'none' | 'wifi' | 'health';
   expandedIncident: string | null;
   incidentsOpen: boolean;

@@ -61,6 +61,7 @@ export function MapControls() {
   const { game, ui, setUi, cameraRef, flyTo, fitOffice } = useUi();
   useGameTick(game);
   const cableLabel = t('Cables: {mode}', { mode: t(ui.cables === 'auto' ? 'Auto' : ui.cables === 'all' ? 'All' : 'Off') });
+  const packetLabel = 'Packets: ' + ({ mine: 'Mine', all: 'All', off: 'Off' })[ui.packets];
   const zoom = (f: number) => {
     const cam = cameraRef.current;
     cam.zoom *= f;
@@ -93,6 +94,11 @@ export function MapControls() {
       <span title={`${cableLabel} (C): Auto shows uplinks + the selected device's cables`}>
         <MapButton type="secondary" aria-label={cableLabel} prefix={<Icon name="cable" size={18} />} onClick={() => setUi((u) => ({ ...u, cables: u.cables === 'auto' ? 'all' : u.cables === 'all' ? 'off' : 'auto' }))}>
           {cableLabel}
+        </MapButton>
+      </span>
+      <span data-packets={ui.packets} title="Mine shows your tests. All adds company traffic. Cyan = request, green = reply, red = drop, blue = company traffic.">
+        <MapButton type={ui.packets === 'all' ? 'primary' : 'secondary'} aria-label={packetLabel} prefix={<Icon name="packets" size={18} />} onClick={() => setUi((u) => ({ ...u, packets: u.packets === 'mine' ? 'all' : u.packets === 'all' ? 'off' : 'mine' }))}>
+          {packetLabel}
         </MapButton>
       </span>
       <span title="Wi-Fi coverage and channels">

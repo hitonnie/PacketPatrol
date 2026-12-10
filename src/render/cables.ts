@@ -4,6 +4,7 @@ import { DESKS, T } from '../world/layout';
 
 export interface CableRoute {
   id: string;
+  from: string;
   pts: Point[];
   medium: 'copper' | 'fiber';
   kind: Link['kind'];
@@ -49,17 +50,18 @@ export function routeLink(net: NetState, l: Link): CableRoute | null {
     const off = redundant ? 3 : 0;
     const cy = core.pos.y + tray.dy + off;
     pts.push({ x: access.pos.x, y: access.pos.y }, { x: access.pos.x + off, y: tray.y + off }, { x: tray.x + off, y: tray.y + off }, { x: tray.x + off, y: cy }, { x: core.pos.x + 24, y: cy });
-    return { id: l.id, pts, medium: 'fiber', kind: l.kind };
+    return { id: l.id, from: access.id, pts, medium: 'fiber', kind: l.kind };
   }
+  const route = { id: l.id, from: ep.id, pts, medium: l.medium, kind: l.kind };
   if (infra(ep) && infra(sw)) {
     // rack-internal cabling (ISP→FW→core)
     pts.push({ x: ep.pos.x + 20, y: ep.pos.y }, { x: ep.pos.x + 26, y: ep.pos.y }, { x: sw.pos.x + 26, y: sw.pos.y }, { x: sw.pos.x + 20, y: sw.pos.y });
-    return { id: l.id, pts, medium: l.medium, kind: l.kind };
+    return route;
   }
   if (ep.kind === 'server') {
     const lane = ep.pos.x + 27 + pn * 0.9;
     pts.push({ x: ep.pos.x + 24, y: ep.pos.y }, { x: lane, y: ep.pos.y }, { x: lane, y: sw.pos.y + 12 + pn * 0.6 }, { x: sw.pos.x - 24, y: sw.pos.y + 12 + pn * 0.6 });
-    return { id: l.id, pts, medium: l.medium, kind: l.kind };
+    return route;
   }
   const seam = deskSeamFor(ep);
   const start = { x: ep.pos.x, y: ep.pos.y };
@@ -73,7 +75,7 @@ export function routeLink(net: NetState, l: Link): CableRoute | null {
     pts.push(start, { x: start.x, y: cab.y + ((pn % 5) - 2) * 1.5 }, cab);
   }
   void epIf;
-  return { id: l.id, pts, medium: l.medium, kind: l.kind };
+  return route;
 }
 
 const cache = new Map<string, { key: string; route: CableRoute | null }>();

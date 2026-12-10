@@ -105,6 +105,7 @@ function Topology() {
     }
   }
   const COLS = 5;
+  const endpointRow = 44;
   const top = 40 + 4 * 66 + 46;
   access.forEach((sw, si) => {
     const list = children.get(sw) ?? [];
@@ -113,10 +114,10 @@ function Topology() {
     list.forEach((d, k) => {
       const col = k % COLS;
       const row = Math.floor(k / COLS);
-      pos.set(d.id, { x: x0 + (col + 0.5) * ((zone - 16) / COLS), y: top + row * 36 });
+      pos.set(d.id, { x: x0 + (col + 0.5) * ((zone - 16) / COLS), y: top + row * endpointRow });
     });
   });
-  const officeHeight = top + Math.max(...access.map((s) => Math.ceil((children.get(s)?.length ?? 0) / COLS))) * 36 + 10;
+  const officeHeight = top + Math.max(...access.map((s) => Math.ceil((children.get(s)?.length ?? 0) / COLS))) * endpointRow + 10;
   const hasBranch = !!net.devices[BRANCH.router];
   if (hasBranch) {
     pos.set(BRANCH.router, { x: 240, y: officeHeight + 62 });
@@ -145,11 +146,11 @@ function Topology() {
         Logical view. Blue = copper, amber = fiber, red = down, grey = blocked by spanning tree, orange = congested/errors. Click a node to inspect it.
       </div>
       <svg viewBox={`0 0 ${W} ${height}`} style={{ width: '100%', background: '#0e0e12', margin: 4, boxShadow: '0 -3px 0 0 #33333c, 0 3px 0 0 #33333c, -3px 0 0 0 #33333c, 3px 0 0 0 #33333c' }} role="img" aria-label="Logical network topology">
-        <text x={W / 2} y={14} fill="#a1a1aa" fontSize="11" fontWeight="800" textAnchor="middle">
+        <text x={W / 2} y={14} fill="var(--muted)" fontSize="7" fontFamily="var(--pixel)" textAnchor="middle">
           INTERNET
         </text>
         <line x1={W / 2} y1={18} x2={pos.get('isp-gw')!.x} y2={pos.get('isp-gw')!.y - 12} stroke={net.ispOutage ? '#d64545' : '#3d8de4'} strokeWidth={2} strokeDasharray={net.ispOutage ? '4 4' : undefined} />
-        {hasBranch && <text x={W / 2} y={officeHeight + 26} fill="#a1a1aa" fontSize="11" fontWeight="800" textAnchor="middle">BRANCH COMMISSIONING LAB</text>}
+        {hasBranch && <text x={W / 2} y={officeHeight + 26} fill="var(--muted)" fontSize="7" fontFamily="var(--pixel)" textAnchor="middle">BRANCH COMMISSIONING LAB</text>}
         {Object.values(net.links).map((l) => {
           const a = pos.get(l.a.dev);
           const b = pos.get(l.b.dev);
@@ -161,11 +162,13 @@ function Topology() {
           const d = net.devices[id];
           if (!d) return null;
           const big = ['isp', 'firewall', 'l3switch', 'switch', 'server'].includes(d.kind) || id === 'noc-pc';
+          const label = d.kind === 'rogue' ? '???' : d.name.replace(/^(ENG|DSN|QA|FIN|RCP)-PC/, '$1');
+          const labelParts = !big && label.length > 7 && label.includes('-') ? label.split(/-(.*)/).slice(0, 2) : [label];
           return (
             <g key={id} transform={`translate(${p.x},${p.y})`} style={{ cursor: 'pointer' }} onClick={() => openDevice(id)} role="button" aria-label={`Open ${d.name}`} tabIndex={0} onKeyDown={(ev) => ev.key === 'Enter' && openDevice(id)}>
               {big ? <rect x={-34} y={-12} width={68} height={24} rx={0} fill="#1b1b21" stroke={devColor(d)} strokeWidth={2.2} /> : <circle r={9} fill="#1b1b21" stroke={devColor(d)} strokeWidth={2.2} />}
               <text y={big ? 4 : 22} fill="#f4f4f5" fontWeight="800" fontSize={big ? 10 : 8} textAnchor="middle">
-                {d.kind === 'rogue' ? '???' : d.name.replace(/^(ENG|DSN|QA|FIN|RCP)-PC/, '$1')}
+                {labelParts.map((part, index) => <tspan key={index} x="0" dy={index ? 9 : 0}>{part}</tspan>)}
               </text>
             </g>
           );

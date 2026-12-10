@@ -86,6 +86,46 @@ export const NOISE: { from: string; subject: string; body: string }[] = [
   { from: 'ISP Account Team', subject: 'Planned maintenance notice', body: 'Planned maintenance in your area next month, 02:00–04:00. Expected impact: none (redundant core).' },
 ];
 
+
+interface StaffMessage {
+  subject: string;
+  body: string;
+}
+
+export const STAFF_CHAT: Record<'greeting' | 'life' | 'complaint', StaffMessage[]> = {
+  greeting: [
+    { subject: 'Morning from my desk', body: 'Hey! I walked past the NOC this morning and saw the lights on. Hope your shift goes well.' },
+    { subject: 'Coffee before the stand-up?', body: 'I made a fresh pot in the kitchen. There should be enough left when you take a break.' },
+    { subject: 'A quick hello', body: 'Morning. We usually only talk when something breaks. Thought I’d say hello while things are quiet.' },
+    { subject: 'See you at lunch?', body: 'A few of us are taking lunch in the kitchen. Drop by if you’re free.' },
+  ],
+  life: [
+    { subject: 'My first 5K', body: 'I finished my first 5K over the weekend. My legs are still sore, but I signed up for another one.' },
+    { subject: 'The sourdough survived', body: 'I finally baked a loaf without burning the bottom. I left a few slices in the kitchen if you want one.' },
+    { subject: 'My new commute', body: 'I tried taking the bus in today. I got here earlier and finished a chapter on the ride, so I might stick with the bus.' },
+    { subject: 'A quiet weekend', body: 'I spent Sunday painting the spare room. Turns out picking the colour was easier than getting paint off my shoes.' },
+    { subject: 'Found my missing headphones', body: 'They were in my gym bag the whole time. I spent half the weekend searching the flat.' },
+  ],
+  complaint: [
+    { subject: 'Atlas was booked again', body: 'Someone booked Atlas for an hour and never turned up. We ended up taking our call from the kitchen.' },
+    { subject: 'The kitchen mugs', body: 'Someone keeps leaving every clean mug in the meeting rooms. I’m bringing my own tomorrow.' },
+    { subject: 'Calls on speaker', body: 'A teammate keeps taking calls on speaker next to my desk. I’m going to ask them to use a meeting room.' },
+    { subject: 'The shared printer tray', body: 'Someone grabbed my printout with theirs again. I’ll collect mine as soon as the job finishes next time.' },
+  ],
+};
+
+export const UPGRADE_LEADS: Partial<Record<string, StaffMessage & { upgradeId: string }>> = {
+  'cable-degraded': { upgradeId: 'desk-spares', subject: 'Spare parts for the desks', body: 'I heard the desk link was dropping because of a bad cable. A repair kit with spare Cat6 leads would save us a trip for parts next time.' },
+  'uplink-failure': { upgradeId: 'redundant-uplinks', subject: 'One link took out a whole area', body: 'We lost access together when that fiber link failed. Would a second uplink keep us working next time?' },
+  'poe-budget': { upgradeId: 'poe-injectors', subject: 'Wi-Fi in the meeting rooms', body: 'We lost the meeting room Wi-Fi when the access point ran out of power. Could a separate power injector keep the access point online?' },
+  'ap-interference': { upgradeId: 'ap-refresh', subject: 'Wi-Fi in the far corners', body: 'The call kept glitching on Wi-Fi. After checking for interference, could we also look at access points with better coverage?' },
+  'backup-congestion': { upgradeId: 'backup-limit', subject: 'Calls slow during cloud backups', body: 'Our calls lagged when the cloud backup ran. Is there a way to cap the backup’s bandwidth so calls keep working?' },
+  'isp-outage': { upgradeId: 'lte-backup', subject: 'A second route to the internet', body: 'When the provider went down, our local tools kept working but customer calls didn’t. Could a backup WAN keep those calls going?' },
+  'isp-intermittent-loss': { upgradeId: 'isp-priority', subject: 'Provider fault keeps cutting calls', body: 'The line keeps dropping long enough to disconnect calls. If this keeps happening, priority support might get the provider onto the ticket sooner.' },
+  'dns-service-down': { upgradeId: 'nms', subject: 'Finding outages sooner', body: 'We spent time asking around when sites stopped loading. Could monitoring flag a DNS failure before everyone starts sending tickets?' },
+  'smb-crash': { upgradeId: 'nms', subject: 'Early warning for the file share', body: 'The file share stopped responding while we were trying to hand over work. Earlier monitoring would help us spot downtime sooner.' },
+};
+
 export function managerWelcome(startingBudget: number): { subject: string; body: string } {
   return {
     subject: 'Welcome aboard — your first day',

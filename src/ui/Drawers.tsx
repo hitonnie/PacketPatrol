@@ -57,6 +57,8 @@ const KIND_LABEL: Record<Email['kind'], { label: string; color: string }> = {
   request: { label: 'Request', color: '#8cc4ff' },
   thanks: { label: 'Thanks', color: '#5ee08a' },
   noise: { label: 'FYI', color: '#a1a1aa' },
+  chat: { label: 'Staff chat', color: '#a1a1aa' },
+  upgrade: { label: 'Equipment feedback', color: '#f5b70a' },
   system: { label: 'Monitoring', color: '#c4b5fd' },
   security: { label: 'SECURITY', color: '#ff6b6b' },
 };
@@ -70,6 +72,7 @@ function Inbox() {
     .reverse();
   const selected = game.s.inbox.find((m) => m.id === ui.inboxSel);
   const senderDevice = selected && selected.from !== 'system' ? game.deviceOf(selected.from) : null;
+  const upgrade = selected?.upgradeId && SHOP.find((item) => item.id === selected.upgradeId);
   const unread = game.s.inbox.filter((m) => !m.read && !m.archived).length;
 
   return (
@@ -141,8 +144,14 @@ function Inbox() {
                 }}><Icon name="archive" size={16} /> {selected.archived ? 'Unarchive' : 'Archive'}</button>
               </div>
               <div className="inbox-body">{selected.body}</div>
+              {upgrade && (
+                <div className="row wrap inbox-actions">
+                  <span className="muted">Shop suggestion: {upgrade.name}</span>
+                  <button className="btn small" onClick={() => setDrawer('shop')}><Icon name="cart" size={16} /> Open Shop</button>
+                </div>
+              )}
             </article>
-          ) : <p className="muted">Select a message to read the report.</p>}
+          ) : <p className="muted">Select a message to read it.</p>}
         </div>
       </div>
     </>

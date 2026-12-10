@@ -109,7 +109,8 @@ export interface Email {
   starred: boolean;
   archived: boolean;
   incidentId: string | null;
-  kind: 'report' | 'request' | 'thanks' | 'noise' | 'system' | 'security';
+  kind: 'report' | 'request' | 'thanks' | 'noise' | 'system' | 'security' | 'chat' | 'upgrade';
+  upgradeId?: string;
 }
 
 export interface Task {

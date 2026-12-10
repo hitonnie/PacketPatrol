@@ -6,9 +6,9 @@
 import { IMPACT, TEAMS, probesFor, responsePlan, type Impact, type Team } from '../incidents/response';
 import { money } from '../core/money';
 import { desktop } from '../core/platform';
-import { chance, int, makeRng, next, pick, range, type RngState, weighted } from '../core/rng';
+import { chance, hash, int, makeRng, next, pick, range, type RngState, weighted } from '../core/rng';
 import { dayIndex, fmtClock, fmtDuration, isWeekend, MIN_PER_DAY, minuteOfDay } from '../core/time';
-import { complaint, type Failing, managerWelcome, NOISE, printerComplaint, thanks } from '../content/messages';
+import { complaint, type Failing, managerWelcome, NOISE, printerComplaint, STAFF_CHAT, thanks, UPGRADE_LEADS } from '../content/messages';
 import { SHOP, START_INVENTORY, type ShopItem } from '../content/shop';
 import { workOrder, workOrderKey } from '../content/workOrders';
 import { COLLATERAL, DEMO_SCENARIOS, SCENARIOS, scenarioById } from '../incidents/scenarios';
@@ -667,6 +667,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       const n = pick(s.rng.misc, NOISE);
       this.addEmail({ from: 'system', fromName: n.from, subject: n.subject, body: n.body, kind: 'noise', incidentId: null });
     }
+    if (mod % 10 === 0) this.staffInboxTick(day, mod);
     // daily report
     if (mod >= 1110 && s.lastDailyReport !== day && !isWeekend(s.t)) this.dailyReport();
     this.touch();
@@ -717,7 +718,10 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       const d = this.deviceOf(emp.id);
       if (!d) return;
       // a user waiting for their own PC to restart/re-image isn't evaluated
-      if (d.powered && !this.engine.isUp(d.id)) return;
+      if (d.powered && !this.engine.isUp(d.id)) {
+        emp.health = 0;
+        return;
+      }
       const r = rosterOf(emp.id);
       const svcs = SERVICES_BY_DEPT[r.dept];
       let sum = 0;
@@ -745,7 +749,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
           .sort()
           .join('|');
         const blockedFor = s.t - emp.blockedSince;
-        if (blockedFor >= emp.patience && emp.emailedFor !== sig && s.t - emp.lastEmailAt > 45) {
+        if (failing.length && blockedFor >= emp.patience && emp.emailedFor !== sig && s.t - emp.lastEmailAt > 45) {
           const inc = this.incidentFor(d.id);
           const count = inc ? s.inbox.filter((m) => m.incidentId === inc.id && m.kind === 'report').length : 0;
           if (!inc || count < 3) {
@@ -770,24 +774,40 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
 
   private updateProductivity(): void {
     const s = this.s;
-    let sum = 0;
-    let n = 0;
+    let output = 0;
+    let workers = 0;
     for (const emp of s.employees) {
       if (!emp.present) continue;
       let rate: number | null = null;
-      if (emp.state === 'working') rate = emp.health * (1 - emp.frustration / 400);
-      else if (emp.state === 'meeting') rate = 0.92;
-      else if (emp.state === 'visiting') rate = 0;
-      else if (emp.state === 'walking' && emp.plan?.kind === 'visiting') rate = 0;
-      emp.workRate = rate ?? emp.workRate;
-      if (rate !== null) {
-        sum += rate;
-        n++;
-      }
+      if (emp.state === 'working') rate = emp.health * (1 - emp.frustration / 300);
+      else if (emp.state === 'meeting') rate = emp.health * 0.92;
+      else if (emp.state === 'visiting' || (emp.state === 'walking' && emp.plan?.kind === 'visiting')) rate = 0;
+      if (rate === null) continue;
+      emp.workRate = rate;
+      output += rate;
+      workers++;
     }
-    if (n >= 3) {
-      const inst = (sum / n) * 100;
-      s.productivity = s.productivity * 0.82 + inst * 0.18;
+    if (!isWeekend(s.t) && minuteOfDay(s.t) >= 8 * 60 && minuteOfDay(s.t) < 18 * 60 + 30 && workers >= 3) {
+      const workRate = output / workers;
+      const overdueIncidents = s.incidents.filter((inc) =>
+        inc.status === 'open' && inc.fixedSince === null && (inc.slaElapsed ?? 0) >= SLA[inc.severity] * 0.65,
+      ).length;
+      const dueTasks = s.tasks.filter((task) =>
+        !task.done && !task.failed && task.due !== null && task.due - s.t <= 45,
+      ).length;
+      const backlog = Math.min(0.75, overdueIncidents * 0.25 + dueTasks * 0.12);
+      const target = Math.max(0, workRate * 100 - backlog * 12);
+      const response = target < s.productivity ? 0.32 : 0.23;
+      s.productivity += (target - s.productivity) * response;
+
+      if (!s.tutorial.active && Math.floor(s.t) % 15 === 0) {
+        const pressure = Math.min(1, Math.max(0, 0.92 - workRate) + backlog);
+        if (pressure > 0.06) {
+          s.satisfaction = Math.max(0, s.satisfaction - Math.min(1.25, pressure * 1.6));
+          s.score = Math.max(0, s.score - Math.ceil(pressure * 6));
+        }
+      }
+
       const day = dayIndex(s.t);
       if (s.prodSamples.day !== day) s.prodSamples = { day, sum: 0, n: 0 };
       s.prodSamples.sum += s.productivity;
@@ -796,6 +816,51 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (Math.floor(s.t) % 10 === 0) {
       s.prodHistory.push(Math.round(s.productivity));
       if (s.prodHistory.length > 144) s.prodHistory.shift();
+    }
+  }
+
+  private staffInboxTick(day: number, minute: number): void {
+    if (isWeekend(this.now)) return;
+    const s = this.s;
+    const rng = makeRng(s.seed ^ hash(`staff-inbox:${day}:${minute}`));
+    const staff = s.employees.filter((emp) => emp.present && emp.id !== MANAGER_ID);
+    if (!staff.length) return;
+    const send = (sender: EmployeeState, message: { subject: string; body: string }, upgradeId?: string, incidentId: string | null = null) => {
+      const who = rosterOf(sender.id);
+      this.addEmail({
+        ...message, body: `${message.body}\n\n${who.name.split(' ')[0]}`,
+        from: who.id, fromName: who.name, kind: upgradeId ? 'upgrade' : 'chat', incidentId, upgradeId,
+      });
+    };
+
+    const chatGroup = minute === 8 * 60 + 20 ? (day % 2 === 0 ? 'greeting' : 'life')
+      : minute === 12 * 60 + 40 ? (day % 2 === 0 ? 'complaint' : 'life')
+      : null;
+    if (chatGroup) {
+      const recent = (s.inbox.filter((mail) => mail.kind === 'chat')).slice(-10);
+      const choices = STAFF_CHAT[chatGroup];
+      const fresh = choices.filter((choice) => !recent.some((mail) => mail.subject === choice.subject));
+      const message = pick(rng, fresh.length ? fresh : choices);
+      const senders = staff.filter((emp) => !recent.slice(-3).some((mail) => mail.from === emp.id));
+      send(pick(rng, senders.length ? senders : staff), message);
+      return;
+    }
+
+    if (minute < 9 * 60 || minute > 16 * 60 || minute % 30 !== 0) return;
+    if (s.inbox.some((mail) => mail.kind === 'upgrade' && dayIndex(mail.t) === day)) return;
+    for (const incident of s.incidents.slice().reverse()) {
+      if (incident.status === 'latent' || incident.reportedAt === null || this.now - incident.reportedAt > MIN_PER_DAY) continue;
+      const lead = UPGRADE_LEADS[incident.scenario];
+      if (!lead || this.hasUpgrade(lead.upgradeId)) continue;
+      if (lead.upgradeId === 'lte-backup' && s.net.lteBackup) continue;
+      if (lead.upgradeId === 'desk-spares' && (s.inventory.cable ?? 0) >= 5) continue;
+      if (s.inbox.some((mail) => mail.upgradeId === lead.upgradeId && this.now - mail.t < 3 * MIN_PER_DAY)) continue;
+      const affected = staff.filter((emp) => {
+        const device = this.deviceOf(emp.id);
+        return device && incident.affectedDevs.includes(device.id);
+      });
+      send(pick(rng, affected.length ? affected : staff), lead, lead.upgradeId, incident.id);
+      return;
     }
   }
 
@@ -1156,10 +1221,10 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const elapsed = inc.slaElapsed ?? s.t - (inc.reportedAt ?? inc.createdAt);
     const sla = SLA[def.severity];
     const base = { 1: 400, 2: 250, 3: 150, 4: 100 }[def.severity];
-    const tf = Math.max(0.4, Math.min(1.6, 1.6 - (elapsed / sla) * 0.6));
+    const tf = Math.max(0.45, 1.45 - 0.45 * elapsed / sla);
     const hp = (s.settings.hintMode === 'free' ? 0.75 : 0.85) ** inc.hintsUsed;
     const vp = Math.max(0.5, 1 - 0.1 * inc.verifyAttempts);
-    let score = Math.round(base * tf * hp * vp * (verified ? 1 : 0.6));
+    let score = Math.round(base * tf * hp * vp * (verified ? 1 : 0.5));
     if (!this.demo) {
       const plan = responsePlan(def, inc);
       const report = inc.response ??= { evidence: [] };
@@ -1180,7 +1245,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     s.stats.resolved++;
     if (inc.security) s.stats.securityResolved++;
     const inSla = elapsed <= sla;
-    s.satisfaction = Math.min(100, s.satisfaction + (inSla ? (inc.severity <= 2 ? 4 : 2) : 0.5));
+    s.satisfaction = Math.min(100, s.satisfaction + (verified ? (inSla ? (inc.severity <= 2 ? 6 : 3) : 1) : 0.5));
     if (inSla && verified) s.hintTokens++;
     inc.timeline.push({ t: s.t, msg: verified ? `Verified and closed (+${score} pts)` : `Auto-closed without verification (+${score} pts)` });
     def.cleanup?.(this, inc);
@@ -1628,7 +1693,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const email: Email = { ...m, id: `em${this.s.seq++}`, t: this.s.t, read: false, starred: false, archived: false };
     this.s.inbox.push(email);
     if (this.s.inbox.length > 250) this.s.inbox.splice(0, this.s.inbox.length - 250);
-    if (m.kind !== 'noise') this.toast({ kind: m.kind === 'security' ? 'security' : 'email', title: `✉ ${m.fromName}: ${m.subject}`, incidentId: m.incidentId ?? undefined });
+    if (m.kind !== 'noise' && m.kind !== 'chat') this.toast({ kind: m.kind === 'security' ? 'security' : 'email', title: `✉ ${m.fromName}: ${m.subject}`, incidentId: m.incidentId ?? undefined });
   }
 
   addTask(t: Omit<Task, 'id' | 't' | 'done' | 'doneAt' | 'failed'>): void {
@@ -1680,8 +1745,9 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     task.payout = payout;
     s.budget += payout;
     s.satisfaction = Math.min(100, s.satisfaction + (task.check === 'work-order' ? 1 : task.kind === 'request' ? 3 : Math.min(2, task.reward)));
-    s.score += task.check === 'work-order' ? 45 : task.kind === 'request' ? 120 : 40;
-    this.feed(`Task complete: ${task.title} (+${money(payout)})`, 'good');
+    const points = task.check === 'work-order' ? 45 : task.kind === 'request' ? 120 : 40;
+    s.score += points;
+    this.feed(`Task complete: ${task.title} (+${points} pts, +${money(payout)})`, 'good');
     this.toast({ kind: 'good', title: `Task done: ${task.title} · +${money(payout)}` });
     this.touch();
   }

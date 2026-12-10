@@ -104,7 +104,7 @@ export function TopBar() {
         </div>
       </div>
       <div ref={statusRef} id={statusId} className="topbar-status" role="region" aria-label={t('Shift status')} data-open={statusOpen}>
-        <div className="prod" title={`Company productivity: how much work employees can get done right now (${lvl.label}). Network problems drag it down.`}>
+        <div className="prod" title={`Company productivity: how much work employees can get done right now (${lvl.label}). Blocked staff and overdue work lower productivity.`}>
           <XpBar
             variant="retro"
             value={p}
@@ -118,14 +118,14 @@ export function TopBar() {
             aria-label={`Company productivity ${Math.round(p)}%, ${lvl.label}`}
           />
         </div>
-        <div className="xp-stat" title={`Rank: ${rank.name}. ${rank.next !== null ? `${(rank.next - s.score).toLocaleString()} more points to the next rank.` : 'Top rank reached.'} Fast, verified fixes without hints score best.`}>
+        <div className="xp-stat" title={`Rank: ${rank.name}. ${rank.next !== null ? `${(rank.next - s.score).toLocaleString()} more points to the next rank.` : 'Top rank reached.'} Fast, verified fixes earn the most points. Unfinished work slowly costs points.`}>
           <XpBar value={levelUp ? 100 : rank.pct} label={`LV${rank.level} ${rank.short}`} valueLabel={rank.next !== null ? `${s.score.toLocaleString()}/${rank.next.toLocaleString()}` : `${s.score.toLocaleString()} MAX`} levelUp={levelUp} aria-label={`Rank ${rank.name}, score ${s.score}`} />
         </div>
         <div className="stat topbar-budget" title="Earn a weekday allowance at 18:30. Resolved incidents and completed tasks add funds. Rank and manager satisfaction affect each payout.">
           <small>{t('Budget')}</small>
           <b style={{ color: s.budget < 500 ? 'var(--crit)' : 'var(--gold)' }}>{money(s.budget)}</b>
         </div>
-        <button className="stat btn ghost topbar-manager" onClick={() => { setStatusOpen(false); setDrawer('manager'); }} title="Your manager's confidence in you. If it reaches 0 you are fired.">
+        <button className="stat btn ghost topbar-manager" onClick={() => { setStatusOpen(false); setDrawer('manager'); }} title="Manager confidence falls when staff are blocked or work is overdue. At 0, your shift ends.">
           <small>{t('Manager')}</small>
           <b className={sat >= 50 ? 'tone-good' : sat >= 30 ? 'tone-warn' : 'tone-crit'}>
             {Math.round(sat)} {t(satLabel).toLocaleUpperCase(language)}
@@ -147,6 +147,7 @@ function useLevelUp(level: number): boolean {
   const [until, setUntil] = useState(0);
   useEffect(() => {
     if (level > prev.current) setUntil(Date.now() + LEVEL_UP_MS);
+    if (level < prev.current) setUntil(0);
     prev.current = level;
   }, [level]);
   const [, rerender] = useState(0);

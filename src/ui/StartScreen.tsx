@@ -12,7 +12,9 @@ import { Game, rankFor } from '../sim/game';
 import { gameIconUrl, Icon } from './icons';
 import { useLanguage } from './Language';
 
-const practiceScenarios = desktop ? [...ADVANCED_SCENARIOS, ...OPERATIONS_SCENARIOS, ...FIREWALL_SCENARIOS] : DEMO_SCENARIOS;
+const practiceScenarios = desktop
+  ? [...DEMO_SCENARIOS, ...ADVANCED_SCENARIOS, ...OPERATIONS_SCENARIOS, ...FIREWALL_SCENARIOS]
+  : DEMO_SCENARIOS;
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t, language } = useLanguage();

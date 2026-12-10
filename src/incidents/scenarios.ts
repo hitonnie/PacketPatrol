@@ -1566,7 +1566,15 @@ function emptyHostLite() {
 }
 
 
-const demoScenarioIds = new Set(['port-shutdown', 'cable-unplugged', 'wrong-access-vlan', 'dhcp-wrong-gateway', 'dns-service-down']);
+const demoScenarioIds = new Set([
+  'port-shutdown',
+  'cable-unplugged',
+  'wrong-access-vlan',
+  'dhcp-wrong-gateway',
+  'dns-service-down',
+  'static-wrong-gateway',
+  'smb-crash',
+]);
 export const DEMO_SCENARIOS = SCENARIOS.filter(({ id }) => demoScenarioIds.has(id));
 
 export function scenarioById(id: string): ScenarioDef | undefined {

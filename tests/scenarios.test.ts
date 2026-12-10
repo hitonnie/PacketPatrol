@@ -61,8 +61,8 @@ function drawScheduled(day: number, seed: number, demo: boolean, count: number):
 describe('browser demo', () => {
   const options = { tutorial: false, reproducible: true, hintMode: 'earned' } as const;
 
-  it('starts each of the five advertised demo scenarios', () => {
-    expect(DEMO_SCENARIOS).toHaveLength(5);
+  it('starts each of the seven advertised demo scenarios', () => {
+    expect(DEMO_SCENARIOS).toHaveLength(7);
     for (const scenario of DEMO_SCENARIOS) {
       const game = Game.create(12345, { ...options, demo: true });
       expect(game.startPractice(scenario), scenario.id).toBe(true);
@@ -81,10 +81,10 @@ describe('browser demo', () => {
     const first = draw(12345);
     const another = draw(917);
     const demoIds = new Set(DEMO_SCENARIOS.map((scenario) => scenario.id));
-    expect(new Set(first.slice(0, 5))).toEqual(demoIds);
-    expect(new Set(first.slice(5))).toEqual(demoIds);
+    expect(new Set(first.slice(0, demoIds.size))).toEqual(demoIds);
+    expect(new Set(first.slice(demoIds.size))).toEqual(demoIds);
     first.forEach((id, index) => expect(first.slice(Math.max(0, index - 2), index)).not.toContain(id));
-    expect(another.slice(0, 5)).not.toEqual(first.slice(0, 5));
+    expect(another.slice(0, demoIds.size)).not.toEqual(first.slice(0, demoIds.size));
     expect(draw(12345)).toEqual(first);
   }, 15000);
 });

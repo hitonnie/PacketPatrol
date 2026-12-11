@@ -55,6 +55,15 @@ npm run build
 
 Run macOS and Linux packaging on their respective platforms. Use `npm run icons` to regenerate the game icons.
 
+### Signed Windows and macOS packages
+
+Run `npm run dist:signed` on the target OS. The command builds into `release/signed/` and checks signatures before reporting success. Use a new version for a signed release.
+
+- Windows. Configure a publicly trusted code-signing certificate. Set `PACKET_PATROL_WINDOWS_SIGNER` to the certificate subject name for a supported Windows certificate-store provider, or use the electron-builder `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` settings. The check requires valid, timestamped signatures on the app executable and installer.
+- macOS. Set up a Developer ID Application certificate in your keychain, or use `CSC_LINK` and `CSC_KEY_PASSWORD`. Set `APPLE_API_KEY`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`, or the Apple ID notarization variables supported by electron-builder. Both Mac builds must pass signature, notarization ticket, and Gatekeeper checks.
+
+Store signing credentials in your local keychain or environment. The [installer checks](https://github.com/hitonnie/PacketPatrol/actions/runs/48738175305) cover the published Windows installer, both Mac DMGs, and the x64 Linux packages on Ubuntu 22.04 and 24.04.
+
 The simulator and device CLIs live in `src/net/`. See `src/incidents/` for scenarios, `src/world/` for the office and staff, and `electron/` for the desktop shell.
 
 Created by Hanyani Tonny Makhubele.

@@ -15,7 +15,7 @@ Play as the network engineer for Brightloop Software. Read staff reports, trace 
 | macOS 13+ | [v1.0.15 DMGs](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.15) for Apple silicon and Intel | Local autosave |
 | Linux x64 | [v1.0.15 downloads](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.15) as AppImage or `.deb` | Local autosave |
 
-The full desktop game includes 45 scenarios and supports offline play. Desktop downloads require access to the private GitHub repository. Each release includes a SHA-256 checksum.
+The full desktop game includes 45 scenarios and supports offline play. Each release includes a SHA-256 checksum.
 
 ## What you do on shift
 

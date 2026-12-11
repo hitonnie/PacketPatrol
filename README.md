@@ -39,5 +39,3 @@ Use a mouse and keyboard. In the desktop edition, select the door icon to save a
 - [Packet Patrol website](https://packetpatrol.vercel.app/)
 - [Game source and build instructions](https://github.com/hitonnie/PacketPatrol/tree/packet-patrol-source#build-from-source)
 - [Report an issue](https://github.com/hitonnie/PacketPatrol/issues)
-
-Created by Hanyani Tonny Makhubele.

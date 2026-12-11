@@ -1,0 +1,136 @@
+name: Check published desktop installers
+
+on:
+  push:
+    branches: [packet-patrol-source]
+    paths: [.github/workflows/installer-checks.yml]
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Check Windows installer trust and installed app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $filename = 'Packet-Patrol-Setup-1.0.14.exe'
+          gh release download v1.0.14 --repo $env:GITHUB_REPOSITORY --pattern $filename
+          if ($LASTEXITCODE) { throw 'Download failed' }
+          Remove-Item Env:GH_TOKEN
+          $installer = (Resolve-Path -LiteralPath $filename).Path
+          if ((Get-FileHash -LiteralPath $installer).Hash -ne '4cf2adede48275c11952a65c5c87a3f57bdce68a35dcb658e9e60783d31726c5') { throw 'Checksum mismatch' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          Write-Host "Installer Authenticode status: $($signature.Status)"
+          if ($signature.Status -ne 'Valid') {
+            Write-Host "::warning::The published installer lacks a trusted Authenticode signature. The local setup test does not measure SmartScreen reputation."
+          }
+          $target = Join-Path $env:RUNNER_TEMP 'PacketPatrolInstallCheck'
+          $setup = Start-Process -FilePath $installer -ArgumentList "/S /currentuser /D=$target" -Wait -PassThru -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          $app = Join-Path $target 'PacketPatrol.exe'
+          if (!(Test-Path -LiteralPath $app -PathType Leaf)) { throw 'Installed executable is missing' }
+          foreach ($folder in 'DesktopDirectory','Programs') {
+            $shortcut = Join-Path ([Environment]::GetFolderPath($folder)) 'Packet Patrol.lnk'
+            if (!(Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw "Missing $folder shortcut" }
+          }
+          $process = Start-Process -FilePath $app -PassThru -WindowStyle Hidden
+          try {
+            if ($process.WaitForExit(5000)) { throw "The installed game exited with $($process.ExitCode)" }
+            Write-Host 'Windows installer ran, created both shortcuts, and the game stayed running.'
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            sha256: '94e5c427667fc88b39c3f6e8e99d5484f324878f02f8946b91b79e1c6e69f2df'
+          - runner: macos-15-intel
+            arch: x64
+            sha256: '64a608bf0ddb55fddc95e00786ce3ecc672bd4d386a1229290b39da74c348c76'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Check DMG integrity and Gatekeeper
+        env:
+          ARCH: ${{ matrix.arch }}
+          SHA256: ${{ matrix.sha256 }}
+        shell: bash
+        run: |
+          image="Packet-Patrol-1.0.15-mac-$ARCH.dmg"
+          gh release download v1.0.15 --repo "$GITHUB_REPOSITORY" --pattern "$image"
+          unset GH_TOKEN
+          printf '%s  %s\n' "$SHA256" "$image" | shasum -a 256 -c -
+          hdiutil verify "$image"
+          mount="$(mktemp -d)"
+          hdiutil attach "$image" -readonly -nobrowse -mountpoint "$mount"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$RUNNER_TEMP/Packet Patrol.app"
+          ditto "$mount/Packet Patrol.app" "$app"
+          codesign --verify --deep --strict "$app"
+          if syspolicy_check distribution "$app"; then
+            echo 'The installed app passed the macOS distribution policy check.'
+          else
+            echo '::warning::The published app failed Gatekeeper distribution verification.'
+          fi
+          if xcrun stapler validate "$app"; then
+            echo 'The app has a valid notarization ticket.'
+          else
+            echo '::warning::The published app has no valid stapled notarization ticket.'
+          fi
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            fuse: libfuse2
+          - runner: ubuntu-24.04
+            fuse: libfuse2t64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install and launch the Debian package
+        shell: bash
+        run: |
+          deb='Packet-Patrol-1.0.15-linux-amd64.deb'
+          gh release download v1.0.15 --repo "$GITHUB_REPOSITORY" --pattern "$deb"
+          unset GH_TOKEN
+          printf '%s  %s\n' '27bafa3e275ac5f894a69378ec0d69e33ae13e6c02544431790651b6a39a3e8f' "$deb" | sha256sum -c -
+          sudo apt-get update -q
+          sudo apt-get install -y "./$deb" xvfb ${{ matrix.fuse }}
+          package="$(dpkg-deb -f "$deb" Package)"
+          test "$(dpkg-query -W -f='${db:Status-Status}' "$package")" = installed
+          command -v packet-patrol
+          xvfb-run -a node scripts/smoke-desktop.cjs "$(command -v packet-patrol)"
+      - name: Verify and launch the AppImage
+        shell: bash
+        run: |
+          image='Packet-Patrol-1.0.15-linux-x86_64.AppImage'
+          gh release download v1.0.15 --repo "$GITHUB_REPOSITORY" --pattern "$image"
+          unset GH_TOKEN
+          printf '%s  %s\n' 'c0bcc9718af8171c3c12d1fad92f13f315721fc5e616817d8028ee2e95af85a9' "$image" | sha256sum -c -
+          chmod u+x "$image"
+          if [ ! -c /dev/fuse ]; then
+            echo '::warning::This runner has no FUSE device. Direct AppImage launch remains unverified.'
+            exit 0
+          fi
+          xvfb-run -a node scripts/smoke-desktop.cjs "$PWD/$image"

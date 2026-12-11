@@ -165,7 +165,9 @@ body:has(.lightbox[open]) { overflow: hidden; }
 .download-editions .release-card .button + .button { margin-top: .65rem; }
 .release-card { min-width: 0; align-self: center; padding: clamp(1.05rem, 2.4vw, 1.65rem); border: 1px solid #4a6151; border-radius: .53rem; background: #101a1e; }
 .release-card-head { display: flex; align-items: center; gap: .86rem; }
-.platform-icon { width: 2.35rem; height: 2.35rem; flex: 0 0 auto; border: .52rem solid #1a2e29; border-radius: .3rem; color: var(--accent); background: linear-gradient(currentColor, currentColor) top left / 44% 44% no-repeat, linear-gradient(currentColor, currentColor) top right / 44% 44% no-repeat, linear-gradient(currentColor, currentColor) bottom left / 44% 44% no-repeat, linear-gradient(currentColor, currentColor) bottom right / 44% 44% no-repeat, #1a2e29; }
+.platform-icon { width: 2.35rem; height: 2.35rem; flex: 0 0 auto; border: .52rem solid #1a2e29; border-radius: .3rem; color: var(--accent); background: #1a2e29; }
+.platform-icon--windows { background: linear-gradient(currentColor, currentColor) top left / 44% 44% no-repeat, linear-gradient(currentColor, currentColor) top right / 44% 44% no-repeat, linear-gradient(currentColor, currentColor) bottom left / 44% 44% no-repeat, linear-gradient(currentColor, currentColor) bottom right / 44% 44% no-repeat, #1a2e29; }
+.platform-icon svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .release-card-head p { margin-top: .3rem; color: var(--muted); font: .83rem/1.4 var(--mono); }
 .release-card .button { width: 100%; margin-top: 1.15rem; }
 .release-note { margin-top: .85rem; color: var(--muted); font-size: .84rem; }

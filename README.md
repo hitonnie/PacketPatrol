@@ -1,55 +1,60 @@
 # Packet Patrol
 
-A NOC / CCNA troubleshooting simulation game. Watch a software company's office from above, take incident reports, investigate with Cisco IOS-style, Windows and Linux commands, fix the root cause, and verify.
+Play as the network engineer for Brightloop Software. Read staff reports, trace network paths, and fix simulated office outages from Cisco IOS-style, Windows, and Linux terminals.
 
-A PC game: play with a mouse and keyboard, in the browser or with a desktop build for Windows, macOS or Linux.
+[Play the browser demo](https://packetpatrol.vercel.app/play/index.html) · [Get the desktop game](https://packetpatrol.vercel.app/#download) · [Browse the source](https://github.com/hitonnie/PacketPatrol/tree/packet-patrol-source)
 
-Open Practice Lab on the title screen and filter incidents by topic or difficulty. The desktop builds include all 45 scenarios and the browser demo includes 10. Use Settings in a lab to retry the same seed or try a new variation. Lab progress is separate from the career autosave.
+![Top-down view of the Brightloop office and network equipment](https://packetpatrol.vercel.app/assets/office-floor.webp)
 
-Open Network > Packet Replay to review and replay the latest 12 recorded probes. On some career shifts, multiple inbox reports refer to a shared outage. Shift reports show measured results when eligible upgrades protect service.
+## Platforms
 
-The soundtrack shuffles five original instrumental tracks. Use the sound button on the main menu to mute all audio. Settings > Audio has separate volume controls for music, office ambience, street traffic, terminal typing, and interaction and notification sounds. Sound starts after the first interaction.
+| Platform | Play or download | Progress |
+| --- | --- | --- |
+| Browser | [Free demo](https://packetpatrol.vercel.app/play/index.html) with 10 scenarios | Resets when you refresh |
+| Windows x64 | [v1.0.14 installer](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.14) | Local autosave |
+| macOS 13+ | [v1.0.15 DMGs](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.15) for Apple silicon and Intel | Local autosave |
+| Linux x64 | [v1.0.15 downloads](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.15) as AppImage or `.deb` | Local autosave |
 
-## Run in the browser
+The full desktop game includes 45 scenarios and supports offline play. Desktop downloads require access to the private GitHub repository. Each release includes a SHA-256 checksum.
 
-Refreshing the page ends your browser session and resets your progress.
+## What you do on shift
 
+- Diagnose faults involving VLAN trunks, DHCP, DNS, routing, Wi-Fi, and firewalls.
+- Run commands on simulated workstations, switches, and routers. Capture packet paths and verify recovery before closing a ticket.
+- Use Practice Lab to replay specific incidents outside your career save.
+- Handle staff reports, track service recovery, and spend your budget on network upgrades.
+
+## Screenshots
+
+| Network topology | Switch CLI |
+| --- | --- |
+| ![Topology showing the ISP, firewall, core and access switches](https://packetpatrol.vercel.app/assets/topology.webp) | ![Switch terminal showing VLAN configuration and verification output](https://packetpatrol.vercel.app/assets/switch-vlan.webp) |
+
+## Controls and saves
+
+Use a mouse and keyboard. In the desktop edition, select the door icon to save and return to the main menu. Select Continue to resume. Open Settings → Save to find your save folder.
+
+## Build from source
+
+Run these commands from the `packet-patrol-source` branch.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
 ```
-npm install
-npm run dev      # http://localhost:5173
-npm test         # engine, CLI, scenario and pacing tests
-npm run build    # type-check + production build into dist/
-```
 
-## Desktop app
-```
-npm run desktop   # build, then open the game in its own window (Electron)
-npm run dist:win  # build the installer: release/Packet-Patrol-Setup-<version>.exe
-npm run dist:mac  # build a DMG on macOS (use -- --arm64 or -- --x64 to choose architecture)
-npm run dist:linux # build x64 AppImage and Debian packages on Linux
-npm run icons     # regenerate the desktop and browser icons
-```
-The Windows installer asks where to install and whether to add a desktop shortcut. Setup adds a Start menu shortcut and defaults to installing for your Windows account.
-The desktop app runs the same `dist/` build as the web version, served from a private `app://` origin with no Node access in the page. **F11** toggles full screen.
+| Task | Command |
+| --- | --- |
+| Run the desktop app | `npm run desktop` |
+| Build the standalone browser demo | `npm run build:browser` |
+| Package Windows x64 | `npm run dist:win` |
+| Package macOS | `npm run dist:mac -- --arm64` or `npm run dist:mac -- --x64` |
+| Package Linux x64 | `npm run dist:linux` |
 
-The desktop app imports existing saves and autosaves every 20 seconds, when an incident or shift ends, and when you close the window. The in-game **Main Menu** button saves before returning to the title screen. Choose **Continue** to resume. The app keeps the previous save as `autosave.backup.json`. Settings → Save shows the path and offers an Open save folder button.
+Run macOS and Linux packaging on their respective platforms. Use `npm run icons` to regenerate the game icons.
 
-Choose the DMG for your Mac processor, then drag Packet Patrol to Applications. The Mac builds use ad hoc signing and lack Apple notarization. On x64 Linux, use the Debian package with Debian or Ubuntu, or the AppImage with a compatible distribution. The [website](https://packetpatrol.vercel.app/#download) links to the desktop releases.
+The simulator and device CLIs live in `src/net/`. See `src/incidents/` for scenarios, `src/world/` for the office and staff, and `electron/` for the desktop shell.
 
-Typical autosave folders:
-
-- Windows: `%APPDATA%\Packet Patrol\saves`
-- macOS: `~/Library/Application Support/Packet Patrol/saves`
-- Linux: `~/.config/Packet Patrol/saves` or the equivalent under `XDG_CONFIG_HOME`
-
-## Architecture
-- `src/net/` – stateful network model and engine (L1 link/PoE → L2 VLANs/trunks/STP/MAC tables → L3 routing/ARP/ACL/NAT, DHCP, DNS, Wi-Fi), plus CLIs in `net/cli/` (IOS, Windows, Linux).
-- `src/incidents/` includes 45 scenarios with symptoms, hints and outcome-based verification. The incident director manages pacing in `sim/game.ts`. The full game scores impact, captured probes, escalation, and verified recovery.
-- `src/world/` – office layout, roster, pathfinding, employee behaviour.
-- `src/sim/` manages the clock, productivity, economy, inbox, tasks, manager, desktop saves, and deterministic simulation steps.
-- `src/render/` – procedural Canvas 2D renderer (no external assets). `src/ui/` – React panels.
-- `src/components/ui/` – shadcn-style UI components (8-bit card, button, main menu and XP bar, plus `button-1`), styled with Tailwind 4 (`src/index.css`, `components.json`). The game's own stylesheet `src/styles.css` sits in a lower cascade layer.
-- `src/content/` – manual/runbook, shop, message text.
-- `electron/` – desktop shell (window, `app://` file server, security settings). Installer settings live under `build` in `package.json`.
-
-Dev tip: `window.__game` is exposed in dev builds for debugging.
+Created by Hanyani Tonny Makhubele.

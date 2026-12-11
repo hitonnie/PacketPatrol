@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101412">
-  <meta name="description" content="Play Packet Patrol, a free office network troubleshooting game by Hanyani Tonny Makhubele. Download the Windows installer or play in your browser.">
+  <meta name="description" content="Play Packet Patrol, a free office network troubleshooting game by Hanyani Tonny Makhubele. Download for Windows, macOS or Linux, or play in your browser.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Packet Patrol: Office Network Engineer">
   <meta property="og:description" content="Investigate office network faults and verify your repairs in a free PC simulation.">
@@ -30,7 +30,7 @@
         <a href="#download">Download</a>
         <a href="https://github.com/hitonnie/PacketPatrol">GitHub</a>
       </nav>
-      <a class="button button-outline button-small header-play" href="./play/index.html">Play demo <span aria-hidden="true">→</span></a>
+      <a class="button button-outline button-small header-play" href="./play/index.html">Play in browser <span aria-hidden="true">→</span></a>
     </div>
   </header>
 
@@ -40,12 +40,11 @@
         <div class="hero-content">
           <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Office Network Engineer</p>
           <h1 id="hero-title">Keep the<br>office<br><em>online.</em></h1>
-          <p class="hero-copy">Run the network at Brightloop Software. Investigate outages, trace cables, and fix faults from the device CLI.</p>
+          <p class="hero-copy">Run the network at Brightloop Software. Troubleshoot 45 incidents free in your browser.</p>
           <div class="actions">
-            <a class="button button-primary" href="./play/index.html"><span class="icon icon-play" aria-hidden="true"></span> Play in browser</a>
-            <a class="button button-outline" href="#download">Windows edition <span class="icon icon-download" aria-hidden="true"></span></a>
+            <a class="button button-primary" href="./play/index.html"><span class="icon icon-play" aria-hidden="true"></span> Play full game</a>
+            <a class="button button-outline" href="#download">Desktop downloads <span class="icon icon-download" aria-hidden="true"></span></a>
           </div>
-        <p class="hero-credit">Created by Hanyani Tonny Makhubele</p>
         </div>
 
         <figure class="hero-frame">
@@ -63,8 +62,8 @@
 
     <div class="specs">
       <dl class="wrap specs-grid">
-        <div><dt><b>07</b> Browser scenarios</dt><dd>Free demo</dd></div>
-        <div><dt><b>45</b> Incidents</dt><dd>Windows edition</dd></div>
+        <div><dt><b>45</b> Browser scenarios</dt><dd>Free to play</dd></div>
+        <div><dt><b>PC</b> Desktop editions</dt><dd>Offline play and autosave</dd></div>
         <div><dt><b>CLI</b> Device troubleshooting</dt><dd>Cisco-style, Windows and Linux</dd></div>
       </dl>
     </div>
@@ -73,7 +72,7 @@
       <div class="wrap practice-grid">
         <div>
           <h2 id="practice-title">Choose your first incident</h2>
-          <p class="section-intro">Pick a fault, then select Start practice in the browser demo to open your first ticket.</p>
+          <p class="section-intro">Try a featured incident below or open Practice Lab to choose from all 45.</p>
         </div>
         <ul class="practice-list">
           <li><a href="./play/index.html?scenario=cable-unplugged"><span>Desk cable knocked loose</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
@@ -83,6 +82,12 @@
           <li><a href="./play/index.html?scenario=dns-service-down"><span>DNS service crashed</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
           <li><a href="./play/index.html?scenario=static-wrong-gateway"><span>Static IP with the wrong gateway</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
           <li><a href="./play/index.html?scenario=smb-crash"><span>File-sharing service stopped</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=trunk-allowed-missing"><span>VLAN missing from an access-switch trunk</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=dhcp-exhaustion"><span>Wi-Fi DHCP pool exhausted</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=ap-interference"><span>Wireless interference from a neighbouring access point</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=pat-outside-role"><span>NAT/PAT outside interface role</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=ospf-area-mismatch"><span>OSPF transit area mismatch</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
+          <li><a href="./play/index.html?scenario=etherchannel-lacp-passive"><span>EtherChannel with passive LACP ends</span><span class="icon icon-play" aria-hidden="true"></span></a></li>
         </ul>
       </div>
     </section>
@@ -230,24 +235,44 @@
         <div class="download-intro">
           <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Download</p>
           <h2 id="download-title">Get Packet Patrol</h2>
-          <p class="section-intro">The Windows edition includes 45 incidents, offline play, and autosave.</p>
+          <p class="section-intro">Download Packet Patrol for offline play and local autosave. The browser and desktop editions include all 45 incidents, Practice Lab, and career mode.</p>
           <div class="download-links">
-            <a href="./play/index.html"><span class="icon icon-play" aria-hidden="true"></span> Play the browser demo</a>
+            <a href="./play/index.html"><span class="icon icon-play" aria-hidden="true"></span> Play in browser</a>
             <a href="https://github.com/hitonnie/PacketPatrol/tree/packet-patrol-source">View source on GitHub</a>
+            <a href="https://github.com/hitonnie/PacketPatrol/releases/download/v1.0.15/SHA256SUMS.txt">macOS and Linux checksums</a>
           </div>
+          <p class="release-note">Use the release checksum to verify your download.</p>
         </div>
 
-        <div class="release-card">
-          <div class="release-card-head">
-            <span class="platform-icon" aria-hidden="true"></span>
-            <div><h3>Windows installer</h3><p>x64 <span aria-hidden="true">/</span> v1.0.13 <span aria-hidden="true">/</span> 115 MiB</p></div>
+        <div class="download-editions">
+          <div class="release-card">
+            <div class="release-card-head">
+              <span class="platform-icon" aria-hidden="true"></span>
+              <div><h3>Windows</h3><p>x64 <span aria-hidden="true">/</span> v1.0.14 <span aria-hidden="true">/</span> 115 MiB</p></div>
+            </div>
+            <a class="button button-primary" href="https://github.com/hitonnie/PacketPatrol/releases/download/v1.0.14/Packet-Patrol-Setup-1.0.14.exe"><span class="icon icon-download" aria-hidden="true"></span> Download for Windows</a>
+            <p class="release-note">This build is unsigned. Windows SmartScreen or managed-device policy might block setup.</p>
+            <details class="checksum">
+              <summary>SHA-256 checksum</summary>
+              <code>4cf2adede48275c11952a65c5c87a3f57bdce68a35dcb658e9e60783d31726c5</code>
+            </details>
           </div>
-          <a class="button button-primary" href="https://github.com/hitonnie/PacketPatrol/releases/download/v1.0.13/Packet-Patrol-Setup-1.0.13.exe"><span class="icon icon-download" aria-hidden="true"></span> Download for Windows</a>
-          <p class="release-note">Unsigned installer. If Windows blocks setup, use <a href="./play/index.html">the browser demo</a>.</p>
-          <details class="checksum">
-            <summary>SHA-256 checksum</summary>
-            <code>3b56c9c1fdd824f390dfca068e81db3b6a428e6431607a0536fcc8f9e7235b9c</code>
-          </details>
+          <div class="release-card">
+            <div class="release-card-head">
+              <div><h3>macOS</h3><p>macOS 13+ / Apple silicon or Intel / v1.0.15</p></div>
+            </div>
+            <a class="button button-primary" href="https://github.com/hitonnie/PacketPatrol/releases/download/v1.0.15/Packet-Patrol-1.0.15-mac-arm64.dmg"><span class="icon icon-download" aria-hidden="true"></span> Apple silicon DMG</a>
+            <a class="button button-primary" href="https://github.com/hitonnie/PacketPatrol/releases/download/v1.0.15/Packet-Patrol-1.0.15-mac-x64.dmg"><span class="icon icon-download" aria-hidden="true"></span> Intel DMG</a>
+            <p class="release-note">This build lacks Apple notarization. Gatekeeper might block first launch.</p>
+          </div>
+          <div class="release-card">
+            <div class="release-card-head">
+              <div><h3>Linux</h3><p>x64 / v1.0.15</p></div>
+            </div>
+            <a class="button button-primary" href="https://github.com/hitonnie/PacketPatrol/releases/download/v1.0.15/Packet-Patrol-1.0.15-linux-amd64.deb"><span class="icon icon-download" aria-hidden="true"></span> Debian and Ubuntu (.deb)</a>
+            <a class="button button-primary" href="https://github.com/hitonnie/PacketPatrol/releases/download/v1.0.15/Packet-Patrol-1.0.15-linux-x86_64.AppImage"><span class="icon icon-download" aria-hidden="true"></span> AppImage</a>
+            <p class="release-note">Choose the Debian package on Debian or Ubuntu. AppImage requires a compatible distribution with FUSE 2 support.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -266,19 +291,23 @@
         </details>
         <details>
           <summary>How do I practise a specific incident?</summary>
-          <p>Choose Practice Incidents on the title screen. The demo includes cable, switch port, VLAN, DHCP, static IP, DNS, and file-sharing faults. The Windows edition includes all seven demo scenarios and advanced practice labs.</p>
+          <p>Open Practice Lab from the title screen. Choose from all 45 incidents in the browser or on desktop. Practice sessions run separately from your career.</p>
         </details>
         <details>
-          <summary>How do I start the Windows game?</summary>
-          <p>Run the Windows installer, then open Packet Patrol from your desktop or the Start menu.</p>
+          <summary>How do I mute the game?</summary>
+          <p>Select Sound on in the main menu to mute the game. During a shift, open Settings, then Audio, to adjust music, ambience, typing and sound effects.</p>
+        </details>
+        <details>
+          <summary>How do I install the desktop game?</summary>
+          <p>On Windows, run the installer. On macOS, choose your processor and drag Packet Patrol from the DMG to Applications. On Debian or Ubuntu, install the .deb with your package manager. If your device blocks the desktop build, use the browser edition.</p>
         </details>
         <details>
           <summary>What devices does Packet Patrol support?</summary>
-          <p>The installer supports Windows PCs with an x64 processor. The browser edition requires a desktop or laptop with a mouse and keyboard.</p>
+          <p>Use Windows x64, macOS 13 or later on an Apple silicon or Intel Mac, or x64 Linux. The browser edition requires a desktop or laptop with a mouse and keyboard.</p>
         </details>
         <details>
           <summary>Does the game save my progress?</summary>
-          <p>Refreshing the browser edition starts a fresh session. The Windows edition stores autosaves in <code>%APPDATA%\Packet Patrol\saves</code>.</p>
+          <p>In the desktop edition, select the door icon to the left of the clock to save your shift and return to the title screen. Select Continue to resume. Find your save folder under Settings, then Save. Refreshing the browser edition starts a fresh session.</p>
         </details>
       </div>
     </section>
@@ -287,7 +316,7 @@
       <div class="wrap policy-grid">
         <h2 id="privacy-title">Privacy policy</h2>
         <div>
-          <p><span>Packet Patrol has no sign-up forms or analytics scripts. The Windows game stores save files on your device.</span> <a href="https://vercel.com/legal/privacy-notice">Vercel</a> processes requests when you visit the site.</p>
+          <p><span>Packet Patrol has no sign-up forms or analytics scripts. The desktop game stores save files on your device.</span> <a href="https://vercel.com/legal/privacy-notice">Vercel</a> processes requests when you visit the site.</p>
           <p>GitHub handles requests when you download the installer, view the source, or report a bug. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</p>
         </div>
       </div>

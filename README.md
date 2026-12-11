@@ -2,13 +2,13 @@
 
 A NOC / CCNA troubleshooting simulation game. Watch a software company's office from above, take incident reports, investigate with Cisco IOS-style, Windows and Linux commands, fix the root cause, and verify.
 
-A PC game: play with a mouse and keyboard, in the browser or as an installed Windows app.
+A PC game: play with a mouse and keyboard, in the browser or with a desktop build for Windows, macOS or Linux.
 
-Open Practice Lab on the title screen and filter incidents by topic or difficulty. Windows includes all 45 scenarios and the browser demo includes seven. Use Settings in a lab to retry the same seed or try a new variation. Lab progress is separate from the career autosave.
+Open Practice Lab on the title screen and filter incidents by topic or difficulty. The desktop builds include all 45 scenarios and the browser demo includes 10. Use Settings in a lab to retry the same seed or try a new variation. Lab progress is separate from the career autosave.
 
 Open Network > Packet Replay to review and replay the latest 12 recorded probes. On some career shifts, multiple inbox reports refer to a shared outage. Shift reports show measured results when eligible upgrades protect service.
 
-The soundtrack shuffles five original instrumental tracks. Settings > Audio has separate volume controls for music, office ambience, street traffic, and terminal typing. Sound starts after the first interaction.
+The soundtrack shuffles five original instrumental tracks. Use the sound button on the main menu to mute all audio. Settings > Audio has separate volume controls for music, office ambience, street traffic, terminal typing, and interaction and notification sounds. Sound starts after the first interaction.
 
 ## Run in the browser
 
@@ -21,18 +21,26 @@ npm test         # engine, CLI, scenario and pacing tests
 npm run build    # type-check + production build into dist/
 ```
 
-## Desktop app (Windows)
+## Desktop app
 ```
 npm run desktop   # build, then open the game in its own window (Electron)
 npm run dist:win  # build the installer: release/Packet-Patrol-Setup-<version>.exe
-npm run icons     # regenerate build/icon.ico + electron/icon.png from the logo
+npm run dist:mac  # build a DMG on macOS (use -- --arm64 or -- --x64 to choose architecture)
+npm run dist:linux # build x64 AppImage and Debian packages on Linux
+npm run icons     # regenerate the desktop and browser icons
 ```
-The installer asks where to install and whether to add a desktop shortcut. Setup adds a Start menu shortcut and defaults to installing for your Windows account.
+The Windows installer asks where to install and whether to add a desktop shortcut. Setup adds a Start menu shortcut and defaults to installing for your Windows account.
 The desktop app runs the same `dist/` build as the web version, served from a private `app://` origin with no Node access in the page. **F11** toggles full screen.
 
-The Windows app imports existing saves and autosaves to `%APPDATA%\Packet Patrol\saves\autosave.json` every 20 seconds, when an incident or shift ends, and when you close the window. The in-game **Main Menu** button saves before returning to the title screen. Choose **Continue** to resume. The app keeps the previous save as `autosave.backup.json`. Settings → Save shows the path and offers an Open save folder button.
+The desktop app imports existing saves and autosaves every 20 seconds, when an incident or shift ends, and when you close the window. The in-game **Main Menu** button saves before returning to the title screen. Choose **Continue** to resume. The app keeps the previous save as `autosave.backup.json`. Settings → Save shows the path and offers an Open save folder button.
 
-**Unsigned builds:** if Windows blocks setup, use the [browser edition](https://packetpatrol.vercel.app/play/index.html). To test the desktop shell from source, run `npm run desktop`.
+Choose the DMG for your Mac processor, then drag Packet Patrol to Applications. The Mac builds use ad hoc signing and lack Apple notarization. On x64 Linux, use the Debian package with Debian or Ubuntu, or the AppImage with a compatible distribution. The [website](https://packetpatrol.vercel.app/#download) links to the desktop releases.
+
+Typical autosave folders:
+
+- Windows: `%APPDATA%\Packet Patrol\saves`
+- macOS: `~/Library/Application Support/Packet Patrol/saves`
+- Linux: `~/.config/Packet Patrol/saves` or the equivalent under `XDG_CONFIG_HOME`
 
 ## Architecture
 - `src/net/` – stateful network model and engine (L1 link/PoE → L2 VLANs/trunks/STP/MAC tables → L3 routing/ARP/ACL/NAT, DHCP, DNS, Wi-Fi), plus CLIs in `net/cli/` (IOS, Windows, Linux).

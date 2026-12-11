@@ -11,7 +11,7 @@ export interface Appearance {
   build: number; // 0.9 .. 1.1
 }
 
-export type EmpState = 'offsite' | 'walking' | 'working' | 'meeting' | 'break' | 'visiting' | 'printing' | 'chatting' | 'restroom';
+export type EmpState = 'offsite' | 'walking' | 'working' | 'meeting' | 'break' | 'lunch' | 'outside' | 'visiting' | 'printing' | 'chatting' | 'restroom';
 
 export interface EmployeeState {
   id: string;
@@ -20,10 +20,12 @@ export interface EmployeeState {
   leave: number;
   lunchAt: number;
   lunchOut: boolean;
+  lunchTogether?: boolean;
   lunchedDay: number;
+  outsideBreakAt?: number;
   state: EmpState;
   /** what the person intends to do when the current walk ends */
-  plan: { kind: EmpState | 'leave' | 'arrive'; until?: number; seat?: string } | null;
+  plan: { kind: EmpState | 'leave' | 'arrive'; until?: number; seat?: string; facing?: number } | null;
   activity: string;
   pos: Point;
   path: Point[];

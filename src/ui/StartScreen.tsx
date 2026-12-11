@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import MainMenu, { type MainMenuItem } from '@/components/ui/8bit-main-menu';
+import { gameAudio } from '../audio/audio';
 import { money } from '../core/money';
 import { desktop } from '../core/platform';
 import { fmtClock, fmtDay } from '../core/time';
@@ -13,6 +14,7 @@ const practiceTopics = [...new Set(practiceScenarios.map((scenario) => scenario.
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t, language } = useLanguage();
+  const { muted } = useSyncExternalStore(gameAudio.subscribe, gameAudio.getPreferences);
   const [saved] = useState(() => Game.load());
   const [requestedPractice] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('scenario');
@@ -96,16 +98,25 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
           <img src={gameIconUrl()} alt="" width={34} height={34} />
           <span>PACKET PATROL</span>
         </div>
-        {!desktop && (
-          <a className="start-website" href="../index.html">
-            <Icon name="arrowLeft" size={16} />
-            <span>Back to website</span>
-          </a>
-        )}
+        <div className="start-actions">
+          <button type="button" className="start-website start-mute" data-audio-toggle aria-label="Mute sound" aria-pressed={muted} onClick={() => {
+            gameAudio.setPreferences({ muted: !muted });
+            if (muted) gameAudio.playFeedback('button');
+          }}>
+            <Icon name={muted ? 'soundOff' : 'soundOn'} size={16} />
+            <span>Sound {muted ? 'off' : 'on'}</span>
+          </button>
+          {!desktop && (
+            <a className="start-website" href="../index.html">
+              <Icon name="arrowLeft" size={16} />
+              <span>Back to website</span>
+            </a>
+          )}
+        </div>
       </header>
       <div className="start-layout">
         <section className="start-copy">
-          <p className="start-edition">{desktop ? 'Windows edition' : 'Browser demo'}</p>
+          <p className="start-edition">{desktop ? 'Desktop edition' : 'Browser demo'}</p>
           <h1>PACKET<br />PATROL</h1>
           <p className="start-subtitle">{t('Office Network Engineer').toLocaleUpperCase(language)}</p>
           <p className="start-lede">Investigate outages, repair devices, and get the office back online.</p>
@@ -160,7 +171,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
               </div>
             )}
             <p className="start-menu-note">
-              {desktop ? `${SCENARIOS.length} scenarios. Progress saves to this PC.` : `${DEMO_SCENARIOS.length} demo scenarios. Progress resets on refresh.`}
+              {desktop ? `${SCENARIOS.length} scenarios. Progress saves to this device.` : `${DEMO_SCENARIOS.length} demo scenarios. Progress resets on refresh.`}
             </p>
           </MainMenu>
         </div>

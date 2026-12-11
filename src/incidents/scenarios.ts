@@ -1576,6 +1576,9 @@ const demoScenarioIds = new Set([
   'dns-service-down',
   'static-wrong-gateway',
   'smb-crash',
+  'trunk-allowed-missing',
+  'dhcp-exhaustion',
+  'ap-interference',
 ]);
 export const DEMO_SCENARIOS = SCENARIOS.filter(({ id }) => demoScenarioIds.has(id));
 

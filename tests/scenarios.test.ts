@@ -61,8 +61,8 @@ function drawScheduled(day: number, seed: number, demo: boolean, count: number):
 describe('browser demo', () => {
   const options = { tutorial: false, reproducible: true, hintMode: 'earned' } as const;
 
-  it('starts each of the seven advertised demo scenarios', () => {
-    expect(DEMO_SCENARIOS).toHaveLength(7);
+  it('starts each of the ten advertised demo scenarios', () => {
+    expect(DEMO_SCENARIOS).toHaveLength(10);
     for (const scenario of DEMO_SCENARIOS) {
       const game = Game.create(12345, { ...options, demo: true });
       expect(game.startPractice(scenario), scenario.id).toBe(true);

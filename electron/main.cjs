@@ -4,7 +4,7 @@
  * Serves the same production build the browser version uses (dist/) from a
  * private app://netops origin inside a locked-down window: no Node access in
  * the page, no navigation away from the game, no permission prompts.
- * Autosave writes a real file: %APPDATA%\Packet Patrol\saves\autosave.json (plus a backup of the
+ * Autosave writes to the platform's application data directory (plus a backup of the
  * previous save), through the small bridge in preload.cjs.
  *
  * Set PACKET_PATROL_DEV_URL=http://localhost:5173 to point the window at the Vite dev server instead.
@@ -38,7 +38,7 @@ fs.mkdirSync(profileDirectory, { recursive: true });
 app.setPath('userData', profileDirectory);
 
 if (!app.requestSingleInstanceLock()) app.quit();
-app.setAppUserModelId('com.hitonnie.netops');
+if (process.platform === 'win32') app.setAppUserModelId('com.hitonnie.netops');
 
 /** @type {BrowserWindow | null} */
 let win = null;

@@ -170,6 +170,12 @@ describe('work pressure and staff inbox', () => {
 
   it('penalizes missed shift checks without draining points before the deadline window', () => {
     const game = staffedOffice(9 * 60);
+    // Hold staffing steady across the clock jump to isolate work-order pressure.
+    for (const employee of game.s.employees) {
+      employee.leave = 18 * 60 + 30;
+      employee.nextDecision = employee.leave;
+    }
+    game.s.meetings = [];
     game.s.score = 100;
     game.minuteTick();
     expect(game.s.score).toBe(100);

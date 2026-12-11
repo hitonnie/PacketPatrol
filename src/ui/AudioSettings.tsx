@@ -7,7 +7,7 @@ export function AudioSettings() {
     <section className="stack" aria-label="Audio settings">
       <div className="section-title">Audio</div>
       <label className="row">
-        <input type="checkbox" checked={audio.muted} onChange={(event) => gameAudio.setPreferences({ muted: event.target.checked })} />
+        <input type="checkbox" data-audio-toggle checked={audio.muted} onChange={(event) => gameAudio.setPreferences({ muted: event.target.checked })} />
         Mute all sound
       </label>
       {AUDIO_CHANNELS.map(([id, name]) => (

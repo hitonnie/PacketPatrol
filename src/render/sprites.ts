@@ -252,6 +252,20 @@ export function drawBubble(ctx: Ctx, x: number, y: number, icon: string, t: numb
     ctx.beginPath();
     ctx.arc(4, 1, 2, -Math.PI / 2, Math.PI / 2);
     ctx.stroke();
+  } else if (icon === 'chat') {
+    for (const x of [-4, 0, 4]) {
+      ctx.beginPath();
+      ctx.arc(x, 0, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (icon === 'lunch') {
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.moveTo(-6.5, -4);
+    ctx.lineTo(-6.5, 4);
+    ctx.moveTo(6.5, -4);
+    ctx.lineTo(6.5, 4);
+    ctx.stroke();
   } else {
     ctx.font = 'bold 10px system-ui, sans-serif';
     ctx.textAlign = 'center';

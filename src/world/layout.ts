@@ -121,6 +121,16 @@ export const ENTRANCE = { from: 4, to: 7 };
 export const SPAWN: Point = { x: 5.5 * T, y: (BH + 4) * T };
 export const ENTRY_INSIDE: Point = tileCenter(5, 28);
 
+export const PATIO = { x: 7, y: BH + 0.4, w: 5.5, h: 2 };
+export const OUTSIDE_SPOTS = [8, 9.2, 10.4, 11.6].map((x, index) => ({ id: `outside-${index}`, pos: at(x, BH + 1.45) }));
+
+export const CHAT_SPOTS = [
+  { place: 'the north hallway', points: [tileCenter(20, 11), tileCenter(21, 11)] },
+  { place: 'the south hallway', points: [tileCenter(22, 22), tileCenter(23, 22)] },
+  { place: 'reception', points: [tileCenter(7, 25), tileCenter(8, 25)] },
+  { place: 'the lounge', points: [tileCenter(36, 28), tileCenter(37, 28)] },
+].map(({ place, points }, index) => ({ place, spots: points.map((pos, side) => ({ id: `chat-${index}-${side}`, pos })) }));
+
 export const POI = {
   coffee: at(18.5, 27.5),
   water: at(30, 27.5),
@@ -276,6 +286,11 @@ export const SEATS: Seat[] = (() => {
   s.push({ id: 'mgr-t2', zone: 'mgr', pos: at(26.6, 18.5), kind: 'meeting' });
   return s;
 })();
+
+export const LUNCH_TABLES = [20.5, 27.5].map((x) => ({
+  center: at(x, 26.3),
+  seats: SEATS.filter((seat) => seat.id.startsWith(`kit-${x}-`)),
+}));
 
 /** Player's own chair at the NOC desk. */
 export const NOC_SEAT: Point = at(13, 5.45);

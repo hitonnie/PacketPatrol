@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { gameAudio } from '../audio/audio';
 import { type Camera, type Hit, OfficeRenderer, type ViewState, WORLD } from '../render/renderer';
-import { BH, BW, T } from '../world/layout';
+import { BW, PATIO, T } from '../world/layout';
 import { useUi } from './ctx';
 
 export function clampCam(c: { x: number; y: number; zoom: number }) {
@@ -14,10 +15,11 @@ export function fittedCamera(workspace: HTMLElement): Camera {
   const style = getComputedStyle(workspace);
   const left = parseFloat(style.getPropertyValue('--dock-inset')) || 0;
   const bottom = parseFloat(style.getPropertyValue('--map-inset')) || 0;
+  const mapHeight = (PATIO.y + PATIO.h) * T;
   const camera = {
     x: (BW * T) / 2,
-    y: (BH * T) / 2,
-    zoom: Math.min((workspace.clientWidth - left) / (BW * T + 30), (workspace.clientHeight - bottom) / (BH * T + 30)),
+    y: mapHeight / 2,
+    zoom: Math.min((workspace.clientWidth - left) / (BW * T + 30), (workspace.clientHeight - bottom) / (mapHeight + 30)),
   };
   clampCam(camera);
   camera.x -= left / 2 / camera.zoom;
@@ -169,16 +171,21 @@ export function OfficeView() {
       return;
     }
     if (hit.kind === 'emp') {
+      gameAudio.playFeedback('person');
       selectEmp(hit.id);
       return;
     }
     if (hit.kind === 'dev') {
+      gameAudio.playFeedback('device');
       select(hit.id);
       openDevice(hit.id);
       return;
     }
     if (hit.kind === 'room') {
-      if (hit.id === 'mgr') setDrawer('manager');
+      if (hit.id === 'mgr') {
+        gameAudio.playFeedback('button');
+        setDrawer('manager');
+      }
       select(null);
       selectEmp(null);
     }

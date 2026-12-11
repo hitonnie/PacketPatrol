@@ -1,6 +1,7 @@
 // Renders the Packet Patrol logo — a 16×16 pixel-art computer — to every icon the game uses:
 //   public/favicon.svg — browser tab icon + start-screen logo
 //   build/icon.ico     — Windows exe + installer icon (16–256 px, PNG-compressed)
+//   build/icon.png     - high-resolution source for macOS and Linux packages
 //   electron/icon.png  — desktop window / taskbar icon
 // Pure Node, no image libraries; larger sizes are exact nearest-neighbour scales of the art.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -123,5 +124,6 @@ mkdirSync('build', { recursive: true });
 mkdirSync('public', { recursive: true });
 writeFileSync('public/favicon.svg', svg());
 writeFileSync('build/icon.ico', ico([16, 32, 48, 64, 128, 256].map((size) => ({ size, data: render(size) }))));
+writeFileSync('build/icon.png', render(1024));
 writeFileSync('electron/icon.png', render(256));
-console.log('wrote public/favicon.svg, build/icon.ico and electron/icon.png');
+console.log('wrote public/favicon.svg, build/icon.ico, build/icon.png and electron/icon.png');

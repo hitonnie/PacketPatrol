@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { gameAudio } from '../audio/audio';
+import { gameAudio, type FeedbackSound } from '../audio/audio';
 import { AUTOSAVE_MS, desktop } from '../core/platform';
 import type { Camera } from '../render/renderer';
-import { Game } from '../sim/game';
+import { Game, type Toast } from '../sim/game';
 import { BH, BW, T } from '../world/layout';
 import { Ctx, type DrawerId, type UiApi, type UiState } from './ctx';
 import { DeviceWindow } from './DevicePanel';
@@ -20,13 +20,22 @@ import { fitDeviceWindow } from './windowBounds';
 export function App() {
   useEffect(() => {
     const updateVisibility = () => gameAudio.setForeground(!document.hidden);
+    const playControlSound = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const control = event.target.closest('button, a[href], summary, select, input[type="checkbox"], [role="button"], [role="tab"]');
+      if (!control || control.matches(':disabled, [aria-disabled="true"], [data-audio-toggle]')) return;
+      gameAudio.unlock();
+      gameAudio.playFeedback('button');
+    };
     updateVisibility();
     document.addEventListener('pointerdown', gameAudio.unlock, true);
     document.addEventListener('keydown', gameAudio.unlock, true);
+    document.addEventListener('click', playControlSound, true);
     document.addEventListener('visibilitychange', updateVisibility);
     return () => {
       document.removeEventListener('pointerdown', gameAudio.unlock, true);
       document.removeEventListener('keydown', gameAudio.unlock, true);
+      document.removeEventListener('click', playControlSound, true);
       document.removeEventListener('visibilitychange', updateVisibility);
     };
   }, []);
@@ -36,6 +45,11 @@ export function App() {
     </PcGate>
   );
 }
+
+const TOAST_SOUND: Record<Toast['kind'], FeedbackSound> = {
+  incident: 'incident', security: 'warning', email: 'notification', manager: 'notification',
+  good: 'success', bad: 'warning', info: 'notification',
+};
 
 function Screens() {
   const [session, setSession] = useState<{ game: Game; incidentId?: string } | null>(null);
@@ -48,7 +62,12 @@ function Screens() {
     }
     const updateOffice = () => gameAudio.setOffice(true, game.s.employees.filter((staff) => staff.present).length);
     updateOffice();
-    return game.subscribe(updateOffice);
+    if (game.practice) gameAudio.playFeedback('incident');
+    const unsubscribeTick = game.subscribe(updateOffice);
+    const unsubscribeEvents = game.onEvent((event) => {
+      if (event.type === 'toast' && !game.skipping) gameAudio.playFeedback(TOAST_SOUND[event.toast.kind]);
+    });
+    return () => { unsubscribeTick(); unsubscribeEvents(); };
   }, [game]);
   if (!session) return <StartScreen onStart={(game, incidentId) => { setSession({ game, incidentId }); setGen((n) => n + 1); }} />;
   return (

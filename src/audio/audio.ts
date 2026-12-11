@@ -6,12 +6,25 @@ export const AUDIO_CHANNELS = [
   ['office', 'Office ambience'],
   ['traffic', 'Street traffic'],
   ['typing', 'Terminal typing'],
+  ['effects', 'Interaction and notification sounds'],
 ] as const;
 
 type Channel = typeof AUDIO_CHANNELS[number][0];
 type AudioPreferences = Record<Channel, number> & { muted: boolean };
 const STORAGE_KEY = 'packet-patrol-audio-v1';
-const defaults: AudioPreferences = { muted: false, music: 45, office: 38, traffic: 30, typing: 45 };
+const defaults: AudioPreferences = { muted: false, music: 45, office: 38, traffic: 30, typing: 45, effects: 55 };
+
+const feedback = {
+  button: { notes: [78], duration: 0.05, level: 0.11 },
+  person: { notes: [61, 66], duration: 0.075, level: 0.16 },
+  device: { notes: [56, 68], duration: 0.055, level: 0.14 },
+  notification: { notes: [74, 79], duration: 0.11, level: 0.18 },
+  incident: { notes: [67, 63, 67], duration: 0.14, level: 0.21 },
+  warning: { notes: [61, 58], duration: 0.18, level: 0.20 },
+  success: { notes: [67, 71, 74], duration: 0.11, level: 0.17 },
+} as const;
+
+export type FeedbackSound = keyof typeof feedback;
 
 function loadPreferences(): AudioPreferences {
   const result = { ...defaults };
@@ -47,6 +60,8 @@ class GameAudio {
   private carAt = 0;
   private officeAt = 0;
   private typedAt = -1;
+  private controlAt = -1;
+  private alertUntil = 0;
   private foreground = true;
   private initializing = false;
 
@@ -81,6 +96,7 @@ class GameAudio {
       this.channels = {
         music: this.gain(0, this.master), office: this.gain(0, this.master),
         traffic: this.gain(0, this.master), typing: this.gain(0, this.master),
+        effects: this.gain(0, this.master),
       };
       this.room = this.gain(0, this.channels.office);
       this.street = this.gain(0, this.channels.traffic);
@@ -201,6 +217,26 @@ class GameAudio {
     this.typedAt = at;
     this.noiseBurst(this.channels.typing, at, isEnter ? 0.067 : 0.041, isEnter ? 1000 : 1750 + next(this.rng) * 1000, 0.34, 'bandpass');
     this.tone(this.channels.typing, at, isEnter ? 44 : 50, 0.036, 0.071, 'sine');
+  }
+
+  playFeedback(sound: FeedbackSound): void {
+    const context = this.context;
+    if (!context || (context.state !== 'running' && !this.initializing) ||
+        this.preferences.muted || this.preferences.effects === 0 || !this.foreground) return;
+    const now = context.currentTime;
+    const alert = sound === 'notification' || sound === 'incident' || sound === 'warning' || sound === 'success';
+    const cue = feedback[sound];
+    if (alert) {
+      // An incident often triggers email and manager toasts in the same tick.
+      if (now < this.alertUntil && sound === 'notification') return;
+      this.alertUntil = now + 0.5;
+    } else {
+      if (now - this.controlAt < 0.06) return;
+      this.controlAt = now;
+    }
+    cue.notes.forEach((note, index) => {
+      this.tone(this.channels.effects, now + 0.015 + index * cue.duration * 0.7, note, cue.duration, cue.level, 'triangle');
+    });
   }
 
   private musicStep(at: number, track: Track, step: number): number {

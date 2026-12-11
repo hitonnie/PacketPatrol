@@ -4,12 +4,47 @@ import { scenarioById } from '../src/incidents/scenarios';
 import { isUnsaved } from '../src/net/config';
 import { MAX_LINES, pushLines } from '../src/net/cli/shell';
 import { Game } from '../src/sim/game';
+import { decideMinute, updateMovement } from '../src/world/employees';
+import { BH, T } from '../src/world/layout';
 
 const newGame = () => Game.create(42, { tutorial: false, reproducible: true, hintMode: 'earned' });
 
 function advance(game: Game, frames: number) {
   for (let i = 0; i < frames; i++) game.frame(0.25);
 }
+
+it('runs solo and shared lunches, hallway conversations, and returning outdoor breaks', () => {
+  const game = newGame();
+  const outside = new Set<string>();
+  let returned = false;
+  let hallwayChat = false;
+  let soloLunch = false;
+  const sharedLunchSizes = new Set<number>();
+
+  for (let minute = 400; minute < 950; minute++) {
+    game.s.t = minute;
+    updateMovement(game, 1);
+    decideMinute(game);
+    const staff = game.s.employees;
+    for (const employee of staff) {
+      if (employee.state === 'outside' && employee.pos.y > BH * T) outside.add(employee.id);
+      if (employee.state === 'working' && outside.has(employee.id)) returned = true;
+      if (employee.state === 'lunch' && employee.activity === 'Lunch on their own') soloLunch = true;
+    }
+    hallwayChat ||= staff.filter((e) => e.state === 'chatting' && e.activity.includes('hallway')).length >= 2;
+    for (const leader of staff.filter((e) => e.state === 'lunch' && e.lunchTogether)) {
+      const party = staff.filter((e) => e.state === 'lunch' && e.lunchTogether && e.lunchAt === leader.lunchAt);
+      sharedLunchSizes.add(party.length);
+      expect(new Set(party.map((e) => e.seat)).size).toBe(party.length);
+    }
+  }
+
+  expect(soloLunch).toBe(true);
+  expect(sharedLunchSizes).toContain(2);
+  expect(sharedLunchSizes).toContain(3);
+  expect(hallwayChat).toBe(true);
+  expect(returned).toBe(true);
+});
 
 describe('game clock and progress', () => {
   it('advances exactly one game minute per three seconds at 1x', () => {

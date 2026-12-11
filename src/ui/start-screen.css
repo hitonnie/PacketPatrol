@@ -41,6 +41,7 @@
 .start-header { min-height: 74px; background: var(--start-header); border-bottom: 1px solid #2d3931; }
 .start-brand { display: inline-flex; align-items: center; gap: 12px; }
 .start-brand img { image-rendering: pixelated; }
+.start-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-block: 8px; }
 .start-website {
   display: inline-flex;
   align-items: center;
@@ -51,6 +52,8 @@
   color: var(--primary);
   text-decoration: none;
 }
+.start-mute { background: transparent; font: inherit; text-transform: inherit; cursor: pointer; }
+.start-mute[aria-pressed='true']:not(:hover, :focus-visible) { color: var(--muted); border-color: var(--border-ui); }
 .start-website svg { flex: none; }
 .start-website:hover, .start-website:focus-visible {
   background: var(--primary);

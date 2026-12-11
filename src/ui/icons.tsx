@@ -17,6 +17,8 @@ const P: Record<string, string> = {
   list: 'M4 6h16 M4 12h16 M4 18h10',
   settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 2v3 M12 19v3 M4.2 4.2l2.1 2.1 M17.7 17.7l2.1 2.1 M2 12h3 M19 12h3 M4.2 19.8l2.1-2.1 M17.7 6.3l2.1-2.1',
   pause: 'M8 5v14 M16 5v14',
+  soundOn: 'M3 9h4l5-4v14l-5-4H3z M15 9a4 4 0 0 1 0 6 M18 6a8 8 0 0 1 0 12',
+  soundOff: 'M3 9h4l5-4v14l-5-4H3z M16 9l5 6 M21 9l-5 6',
   play: 'M7 4l12 8-12 8z',
   ff: 'M4 5l8 7-8 7z M12 5l8 7-8 7z',
   warning: 'M12 3l10 18H2z M12 10v5 M12 18v.01',

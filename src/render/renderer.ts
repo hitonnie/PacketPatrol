@@ -1,9 +1,9 @@
-/** Canvas renderer for the bird's-eye office view — cartoon style. */
+/** Canvas renderer for the bird's-eye office view - cartoon style. */
 import { daylight, isWeekend, minuteOfDay } from '../core/time';
 import type { Device, Link } from '../net/model';
 import type { Game } from '../sim/game';
 import type { EmployeeState } from '../sim/types';
-import { ALWAYS_LIT, BH, buildWalls, BW, DESKS, doorOpenings, ENTRANCE, FURNITURE, type Furn, NOC_SCREEN, RESTROOM, ROOMS, SEATS, SPARE_WALL_PORTS, T, type WallSeg } from '../world/layout';
+import { ALWAYS_LIT, BH, buildWalls, BW, DESKS, doorOpenings, ENTRANCE, FURNITURE, type Furn, NOC_SCREEN, PATIO, RESTROOM, ROOMS, SEATS, SPARE_WALL_PORTS, T, type WallSeg } from '../world/layout';
 import { cachedRoute } from './cables';
 import { drawPackets, type PacketMode } from './packets';
 import { type Bounds, layoutRoomSigns, overlaps, ROOM_SIGN_PAD_X } from './roomSigns';
@@ -134,6 +134,11 @@ export class OfficeRenderer {
     // walkway from the entrance down to the street
     ctx.fillStyle = PAL.path;
     roundRect(ctx, ENTRANCE.from * T - 4, BH * T, (ENTRANCE.to - ENTRANCE.from) * T + 8, ROADS.bottom.a - 0.8 * T - BH * T + 4, 6);
+    ctx.fill();
+    roundRect(ctx, PATIO.x * T - 5, PATIO.y * T, PATIO.w * T + 5, PATIO.h * T, 6);
+    ctx.fill();
+    ctx.fillStyle = '#698c79';
+    roundRect(ctx, (PATIO.x + 0.35) * T, (PATIO.y + 0.2) * T, (PATIO.w - 0.7) * T, 8, 4);
     ctx.fill();
     // staff car park + driveway to the bottom street
     ctx.fillStyle = '#b8c2c9';
@@ -893,7 +898,7 @@ export class OfficeRenderer {
       ctx.beginPath();
       ctx.arc(f.pos.x, f.pos.y, 16 * T, 0, Math.PI * 2);
       ctx.fill();
-      this.pill(ctx, `${f.ssid} · ch ${f.channel}`, f.pos.x, Math.max(f.pos.y, -1.6 * T) + 10, '#b91c1c', '#ffffff', 9);
+      this.pill(ctx, `${f.ssid} � ch ${f.channel}`, f.pos.x, Math.max(f.pos.y, -1.6 * T) + 10, '#b91c1c', '#ffffff', 9);
     }
   }
 
@@ -1218,7 +1223,7 @@ export class OfficeRenderer {
 
   private drawEmployee(ctx: CanvasRenderingContext2D, game: Game, p: EmployeeState, t: number, view: ViewState): void {
     const walking = p.state === 'walking';
-    const seated = p.state === 'working' || p.state === 'meeting' || (p.state === 'break' && !!p.seat);
+    const seated = p.state === 'working' || p.state === 'meeting' || ((p.state === 'break' || p.state === 'lunch') && !!p.seat);
     const phase = t * 9 + p.speed;
     let dir = p.facing;
     if (p.state === 'working') {
@@ -1230,7 +1235,11 @@ export class OfficeRenderer {
     ctx.scale(PERSON_SCALE, PERSON_SCALE);
     drawPerson(ctx, 0, 0, dir, p.app, walking, phase, seated);
     ctx.restore();
-    const icon = p.bubble && p.bubble.until > game.s.t ? p.bubble.icon : p.state === 'working' && p.health < 0.75 && p.blockedSince !== null ? (p.health < 0.35 ? 'no-net' : 'slow') : null;
+    let icon = p.bubble && p.bubble.until > game.s.t ? p.bubble.icon : null;
+    if (!icon && p.state === 'working' && p.health < 0.75 && p.blockedSince !== null) icon = p.health < 0.35 ? 'no-net' : 'slow';
+    const speaking = view.reducedMotion || (t + p.speed) % 5 < 2;
+    if (!icon && speaking && p.state === 'chatting') icon = 'chat';
+    if (!icon && speaking && p.state === 'lunch') icon = 'lunch';
     if (icon) {
       ctx.save();
       ctx.translate(p.pos.x, p.pos.y);

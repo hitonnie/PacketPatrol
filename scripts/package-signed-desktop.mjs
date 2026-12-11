@@ -53,8 +53,8 @@ if (windows) {
   if (![apiKey, appleId].some((credentials) => credentials.every((name) => process.env[name]))) {
     throw new Error('Configure Apple notarization credentials before building a Mac release.');
   }
-  config.mac = { ...settings.mac, notarize: true, hardenedRuntime: true };
-  delete config.mac.identity; // Discover the Developer ID Application certificate.
+  // Override the package default explicitly because electron-builder merges both configurations.
+  config.mac = { ...settings.mac, identity: '', type: 'distribution', notarize: true, hardenedRuntime: true };
   config.afterSign = async (context) => {
     const product = context.packager.appInfo.productFilename;
     const app = join(context.appOutDir, product + '.app');

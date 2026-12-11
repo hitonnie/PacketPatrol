@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ADVANCED_SCENARIOS } from '../src/incidents/advanced';
 import { MANUAL } from '../src/content/manual';
 import { OPERATIONS_SCENARIOS } from '../src/incidents/operations';
-import { DEMO_SCENARIOS, SCENARIOS } from '../src/incidents/scenarios';
+import { SCENARIOS } from '../src/incidents/scenarios';
 import { BRANCH } from '../src/net/branch';
 import { Game } from '../src/sim/game';
 import { deskOf } from '../src/world/employees';
@@ -38,7 +38,7 @@ function tick(g: Game, n: number) {
   }
 }
 
-function drawScheduled(day: number, seed: number, demo: boolean, count: number): string[] {
+function drawScheduled(day: number, seed: number, count: number): string[] {
   let game = prepare(day, seed);
   const baseline = game.serialize();
   const incidents: string[] = [];
@@ -50,7 +50,7 @@ function drawScheduled(day: number, seed: number, demo: boolean, count: number):
       ...JSON.parse(baseline),
       director: { ...saved.director, nextAt: 0 },
       rng: saved.rng,
-    }, demo);
+    });
     tick(game, 1);
     expect(game.s.incidents).toHaveLength(1);
     incidents.push(game.s.incidents[0].scenario);
@@ -58,41 +58,18 @@ function drawScheduled(day: number, seed: number, demo: boolean, count: number):
   return incidents;
 }
 
-describe('browser demo', () => {
-  const options = { tutorial: false, reproducible: true, hintMode: 'earned' } as const;
-
-  it('starts each of the ten advertised demo scenarios', () => {
-    expect(DEMO_SCENARIOS).toHaveLength(10);
-    for (const scenario of DEMO_SCENARIOS) {
-      const game = Game.create(12345, { ...options, demo: true });
-      expect(game.startPractice(scenario), scenario.id).toBe(true);
-      expect(game.openIncidents().map(({ scenario: id }) => id)).toEqual([scenario.id]);
-    }
-  });
-
-  it('keeps advanced practice in the full edition', () => {
-    const [advanced] = ADVANCED_SCENARIOS;
-    expect(Game.create(12345, { ...options, demo: true }).startPractice(advanced)).toBe(false);
-    expect(Game.create(12345, options).startPractice(advanced)).toBe(true);
-  });
-
-  it('schedules all eligible demo incidents in a seeded random order before repeating', () => {
-    const draw = (seed: number) => drawScheduled(3, seed, true, 2 * DEMO_SCENARIOS.length);
-    const first = draw(12345);
-    const another = draw(917);
-    const demoIds = new Set(DEMO_SCENARIOS.map((scenario) => scenario.id));
-    expect(new Set(first.slice(0, demoIds.size))).toEqual(demoIds);
-    expect(new Set(first.slice(demoIds.size))).toEqual(demoIds);
-    first.forEach((id, index) => expect(first.slice(Math.max(0, index - 2), index)).not.toContain(id));
-    expect(another.slice(0, demoIds.size)).not.toEqual(first.slice(0, demoIds.size));
-    expect(draw(12345)).toEqual(first);
-  }, 15000);
-});
+it('varies the career incident order by seed and spaces repeats', () => {
+  const first = drawScheduled(3, 12345, 12);
+  const another = drawScheduled(3, 917, 12);
+  first.forEach((id, index) => expect(first.slice(Math.max(0, index - 5), index)).not.toContain(id));
+  expect(another).not.toEqual(first);
+  expect(drawScheduled(3, 12345, 12)).toEqual(first);
+}, 15000);
 
 it('keeps scheduling spaced repeats while the first-day pool is small', () => {
   const ids = SCENARIOS.filter((scenario) => scenario.minDay === 0 && scenario.weight > 0 && scenario.severity !== 1)
     .map((scenario) => scenario.id);
-  const history = drawScheduled(0, 12345, false, ids.length + 3);
+  const history = drawScheduled(0, 12345, ids.length + 3);
   expect(new Set(history.slice(0, ids.length))).toEqual(new Set(ids));
   history.forEach((id, index) => {
     expect(ids).toContain(id);

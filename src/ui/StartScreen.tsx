@@ -4,13 +4,12 @@ import { gameAudio } from '../audio/audio';
 import { money } from '../core/money';
 import { desktop } from '../core/platform';
 import { fmtClock, fmtDay } from '../core/time';
-import { DEMO_SCENARIOS, SCENARIOS } from '../incidents/scenarios';
+import { SCENARIOS } from '../incidents/scenarios';
 import { Game, rankFor } from '../sim/game';
 import { gameIconUrl, Icon } from './icons';
 import { useLanguage } from './Language';
 
-const practiceScenarios = desktop ? SCENARIOS : DEMO_SCENARIOS;
-const practiceTopics = [...new Set(practiceScenarios.map((scenario) => scenario.category))].sort();
+const practiceTopics = [...new Set(SCENARIOS.map((scenario) => scenario.category))].sort();
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t, language } = useLanguage();
@@ -18,7 +17,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
   const [saved, setSaved] = useState(() => Game.load());
   const [requestedPractice] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('scenario');
-    return !desktop && practiceScenarios.some((scenario) => scenario.id === id) ? id ?? '' : '';
+    return !desktop && SCENARIOS.some((scenario) => scenario.id === id) ? id ?? '' : '';
   });
   const [tutorial, setTutorial] = useState(true);
   const [hintMode, setHintMode] = useState<'earned' | 'free'>('earned');
@@ -29,7 +28,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
   const [practiceId, setPracticeId] = useState(requestedPractice);
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState('');
-  const visibleScenarios = practiceScenarios.filter((scenario) =>
+  const visibleScenarios = SCENARIOS.filter((scenario) =>
     (!topic || scenario.category === topic) && (!difficulty || String(Math.min(2, scenario.minDay)) === difficulty),
   );
   const selectedScenario = showPractice && visibleScenarios.find((scenario) => scenario.id === practiceId);
@@ -58,8 +57,8 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
   const start = () => {
     const sd = seed ? Number(seed) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
     const g = selectedScenario
-      ? Game.createPractice(sd, selectedScenario, !desktop)
-      : Game.create(sd, { tutorial, reproducible: repro, hintMode, demo: !desktop });
+      ? Game.createPractice(sd, selectedScenario)
+      : Game.create(sd, { tutorial, reproducible: repro, hintMode });
     if (!g) {
       setConfirmNew(false);
       setStartError('The practice incident failed to start. Choose another incident or try a new game.');
@@ -134,7 +133,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
       </header>
       <div className="start-layout">
         <section className="start-copy">
-          <p className="start-edition">{desktop ? 'Desktop edition' : 'Browser demo'}</p>
+          <p className="start-edition">{desktop ? 'Desktop edition' : 'Browser edition'}</p>
           <h1>PACKET<br />PATROL</h1>
           <p className="start-subtitle">{t('Office Network Engineer').toLocaleUpperCase(language)}</p>
           <p className="start-lede">Investigate outages, repair devices, and get the office back online.</p>
@@ -189,7 +188,7 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
               </div>
             )}
             <p className="start-menu-note">
-              {desktop ? `${SCENARIOS.length} scenarios. Progress saves to this device.` : `${DEMO_SCENARIOS.length} demo scenarios. Progress resets on refresh.`}
+              {desktop ? `${SCENARIOS.length} scenarios. Progress saves to this device.` : `${SCENARIOS.length} scenarios. Progress resets on refresh.`}
             </p>
           </MainMenu>
         </div>

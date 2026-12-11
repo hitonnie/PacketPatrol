@@ -475,7 +475,7 @@ function Settings() {
   const { game, restart, setUi } = useUi();
   const retryPractice = (seed: number) => {
     if (!game.practice) return;
-    const next = Game.createPractice(seed, game.practice, game.demo);
+    const next = Game.createPractice(seed, game.practice);
     if (next) restart(next);
     else setGameMenuError('The practice incident failed to restart.');
   };
@@ -575,7 +575,7 @@ function Settings() {
           className="btn"
           confirmLabel="Click again — current progress is lost"
           onConfirm={() => {
-            const g = Game.create(seed ? Number(seed) >>> 0 : (Math.random() * 2 ** 32) >>> 0, { tutorial: false, reproducible: repro, hintMode: st.hintMode, demo: game.demo });
+            const g = Game.create(seed ? Number(seed) >>> 0 : (Math.random() * 2 ** 32) >>> 0, { tutorial: false, reproducible: repro, hintMode: st.hintMode });
             if (desktop && !g.save()) {
               setGameMenuError('Save failed. Your current game is still open.');
               return;

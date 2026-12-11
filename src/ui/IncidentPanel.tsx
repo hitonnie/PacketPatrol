@@ -73,7 +73,7 @@ function IncidentCard({ inc }: { inc: Incident }) {
       {expanded && (
         <div className="inc-body">
           <p>{report ? t(report.symptom) : inc.symptom}</p>
-          {(game.demo || inc.id === game.s.tutorial.incidentId) && affectedNames.length > 0 && affectedNames.length <= 8 && (
+          {inc.id === game.s.tutorial.incidentId && affectedNames.length > 0 && affectedNames.length <= 8 && (
             <p className="muted" style={{ fontSize: 14 }}>
               {t('Reported by / affecting: {names}', { names: affectedNames.join(', ') })}
             </p>
@@ -94,7 +94,7 @@ function IncidentCard({ inc }: { inc: Incident }) {
               </li>
             ))}
           </ul>
-          {!game.demo && <IncidentResponse incident={inc} onResult={(result) => setMsg({ ok: result.ok, text: result.msg })} />}
+          <IncidentResponse incident={inc} onResult={(result) => setMsg({ ok: result.ok, text: result.msg })} />
           {hints.map((h, i) => (
             <div key={i} className="hint">
               <b>Hint {i + 1}:</b> {h}

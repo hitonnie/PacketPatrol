@@ -11,7 +11,7 @@ import { dayIndex, fmtClock, fmtDuration, isWeekend, MIN_PER_DAY, minuteOfDay } 
 import { complaint, type Failing, managerWelcome, NOISE, printerComplaint, STAFF_CHAT, thanks, UPGRADE_LEADS } from '../content/messages';
 import { SHOP, START_INVENTORY, type ShopItem } from '../content/shop';
 import { workOrder, workOrderKey } from '../content/workOrders';
-import { COLLATERAL, DEMO_SCENARIOS, SCENARIOS, scenarioById } from '../incidents/scenarios';
+import { COLLATERAL, SCENARIOS, scenarioById } from '../incidents/scenarios';
 import type { ScenarioDef, ScenarioHost, SolutionStep } from '../incidents/types';
 import { isUnsaved, restoreStartup, snapshotConfig } from '../net/config';
 import { bootMinutes, NetEngine, type PacketExchange, type UserFlow } from '../net/engine';
@@ -200,7 +200,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   lastSavedAt: number | null = null;
   private saveListeners = new Set<(ok: boolean) => void>();
 
-  constructor(state: SavedGameState, readonly demo = false, readonly practice: ScenarioDef | null = null) {
+  constructor(state: SavedGameState, readonly practice: ScenarioDef | null = null) {
     this.s = state;
     this.engine = new NetEngine(state.net);
     this.engine.onLog = null;
@@ -217,8 +217,8 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     }
   }
 
-  static create(seed: number, opts: { tutorial: boolean; reproducible: boolean; hintMode: 'earned' | 'free'; demo?: boolean; practice?: ScenarioDef }): Game {
-    const g = new Game(newState(seed, opts), opts.demo, opts.practice);
+  static create(seed: number, opts: { tutorial: boolean; reproducible: boolean; hintMode: 'earned' | 'free'; practice?: ScenarioDef }): Game {
+    const g = new Game(newState(seed, opts), opts.practice);
     // initial DHCP leases for every client
     for (const d of Object.values(g.s.net.devices)) if (d.host?.dhcp && d.kind !== 'server') dhcpRenew(g.engine, d.id);
     planDay(g.s, g.s.rng.people);
@@ -267,8 +267,8 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   get rng(): RngState {
     return this.s.rng.incidents;
   }
-  static createPractice(seed: number, scenario: ScenarioDef, demo: boolean): Game | null {
-    const game = Game.create(seed, { tutorial: false, reproducible: true, hintMode: 'free', demo, practice: scenario });
+  static createPractice(seed: number, scenario: ScenarioDef): Game | null {
+    const game = Game.create(seed, { tutorial: false, reproducible: true, hintMode: 'free', practice: scenario });
     return game.startPractice(scenario) ? game : null;
   }
 
@@ -687,7 +687,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       s.protectedBackupUntil = undefined;
     }
     e.minuteTick(this.userFlows());
-    if (!this.practice && !this.demo && mod % 5 === 0) this.observeUpgradeResults();
+    if (!this.practice && mod % 5 === 0) this.observeUpgradeResults();
     // health (staggered every 2 minutes)
     this.evalHealth();
     // productivity
@@ -695,7 +695,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     // incidents
     this.directorTick();
     this.incidentTick();
-    if (!this.practice && !this.demo) this.sendLinkedReports();
+    if (!this.practice) this.sendLinkedReports();
     this.tasksTick();
     // guest Wi-Fi churn keeps DHCP pools realistic
     if (!isWeekend(s.t) && mod > 480 && mod < 1080 && chance(s.rng.misc, 0.04)) this.guestLease();
@@ -937,7 +937,6 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   }
 
   spawnScenario(def: ScenarioDef, opts?: { target?: string; delay?: number }): Incident | null {
-    if (this.demo && !DEMO_SCENARIOS.some(({ id }) => id === def.id)) return null;
     const inj = def.inject(this, opts);
     if (!inj) return null;
     this.invalidate();
@@ -976,7 +975,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (def.id === 'dos-flood' && this.hasUpgrade('ddos')) inc.severity = 3;
     s.incidents.push(inc);
     // Recent incidents help the director space out future repeats.
-    s.director.lastScenarios = [...s.director.lastScenarios, def.id].slice(this.demo ? -2 : -5);
+    s.director.lastScenarios = [...s.director.lastScenarios, def.id].slice(-5);
     return inc;
   }
 
@@ -1029,7 +1028,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (this.practice || isWeekend(now)) return;
     const active = this.activeIncidents();
     // night-time security event (at most one per night, from day 2)
-    if (!this.demo && day >= 1 && s.director.nightSecurityDay !== day && (mod > 1170 || mod < 330) && active.length === 0) {
+    if (day >= 1 && s.director.nightSecurityDay !== day && (mod > 1170 || mod < 330) && active.length === 0) {
       s.director.nightSecurityDay = day;
       if (chance(s.rng.incidents, 0.3)) {
         const cands = SCENARIOS.filter((x) => x.security && !x.workHoursOnly && x.minDay <= day);
@@ -1048,14 +1047,14 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
       s.director.nextAt = now + 15;
       return;
     }
-    if (!this.demo && day % 7 === 2 && mod >= 630 && mod <= 720 && s.director.linkedShiftDay !== day &&
+    if (day % 7 === 2 && mod >= 630 && mod <= 720 && s.director.linkedShiftDay !== day &&
       active.length === 0 && this.startLinkedShift(day)) {
       s.director.nextAt = now + 90;
       return;
     }
     const hasP1 = active.some((i) => i.severity === 1);
     const hasSec = active.some((i) => i.security);
-    const cands = (this.demo ? DEMO_SCENARIOS : SCENARIOS).filter(
+    const cands = SCENARIOS.filter(
       (x) => x.minDay <= day && !active.some((i) => i.scenario === x.id) && !(hasP1 && x.severity === 1) && !(hasSec && x.security) && !(day === 0 && x.severity === 1),
     );
     const spawned = this.spawnScheduledScenario(cands);
@@ -1153,7 +1152,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   }
 
   private detectCollateral(): void {
-    if (this.demo || this.practice) return;
+    if (this.practice) return;
     const s = this.s;
     if (s.t < s.director.collateralCooldown) return;
     const unexplained: string[] = [];
@@ -1250,7 +1249,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
 
   ticketProbes(inc: Incident) {
     const def = scenarioById(inc.scenario);
-    return def && !this.demo ? probesFor(responsePlan(def, inc)) : [];
+    return def ? probesFor(responsePlan(def, inc)) : [];
   }
 
   runTicketProbe(id: string, index: number): ActionResult {
@@ -1270,21 +1269,21 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
 
   recordImpact(id: string, impact: Impact): void {
     const inc = this.openIncidents().find((incident) => incident.id === id);
-    if (!inc || this.demo || !Object.hasOwn(IMPACT, impact)) return;
+    if (!inc || !Object.hasOwn(IMPACT, impact)) return;
     (inc.response ??= { evidence: [] }).impact = impact;
     this.touch();
   }
 
   recordTicketNotes(id: string, notes: string): void {
     const inc = this.openIncidents().find((incident) => incident.id === id);
-    if (!inc || this.demo) return;
+    if (!inc) return;
     (inc.response ??= { evidence: [] }).notes = notes.slice(0, 300);
     this.touch();
   }
 
   escalateTicket(id: string, team: Team): ActionResult {
     const inc = this.openIncidents().find((incident) => incident.id === id);
-    if (!inc || this.demo || !Object.hasOwn(TEAMS, team)) return { ok: false, msg: 'This handoff is unavailable.' };
+    if (!inc || !Object.hasOwn(TEAMS, team)) return { ok: false, msg: 'This handoff is unavailable.' };
     const response = inc.response ??= { evidence: [] };
     if (response.team) return { ok: false, msg: 'A handoff is already recorded.' };
     if (team === 'isp' && scenarioById(inc.scenario)?.response?.team === 'isp') {
@@ -1328,19 +1327,17 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const hp = (s.settings.hintMode === 'free' ? 0.75 : 0.85) ** inc.hintsUsed;
     const vp = Math.max(0.5, 1 - 0.1 * inc.verifyAttempts);
     let score = Math.round(base * tf * hp * vp * (verified ? 1 : 0.5));
-    if (!this.demo) {
-      const plan = responsePlan(def, inc);
-      const report = inc.response ??= { evidence: [] };
-      const impact = typeof plan.impact === 'function' ? plan.impact(this, inc) : plan.impact;
-      report.expected = { impact, team: plan.team };
-      report.points = {
-        impact: report.impact === impact ? 25 : 0,
-        evidence: new Set(report.evidence.map((entry) => entry.label)).size >= 2 ? 25 : report.evidence.length ? 10 : 0,
-        escalation: report.team === plan.team ? 25 : 0,
-        recovery: verified ? 25 : 0,
-      };
-      score += Object.values(report.points).reduce((total, points) => total + points, 0);
-    }
+    const plan = responsePlan(def, inc);
+    const report = inc.response ??= { evidence: [] };
+    const impact = typeof plan.impact === 'function' ? plan.impact(this, inc) : plan.impact;
+    report.expected = { impact, team: plan.team };
+    report.points = {
+      impact: report.impact === impact ? 25 : 0,
+      evidence: new Set(report.evidence.map((entry) => entry.label)).size >= 2 ? 25 : report.evidence.length ? 10 : 0,
+      escalation: report.team === plan.team ? 25 : 0,
+      recovery: verified ? 25 : 0,
+    };
+    score += Object.values(report.points).reduce((total, points) => total + points, 0);
     if (verified && inc.data.linkedShift) {
       score += 50;
       inc.timeline.push({ t: s.t, msg: 'Shared cause verified for the linked shift (+50 points)' });
@@ -1648,16 +1645,14 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
         return done(`re-image started (${dur} min)`);
       }
       case 'isp-ticket': {
-        if (!this.demo) {
-          const incident = this.openIncidents().find((inc) => scenarioById(inc.scenario)?.response?.team === 'isp');
-          if (incident) {
-            const report = incident.response ??= { evidence: [] };
-            if (!report.team) {
-              report.team = 'isp';
-              report.handoff = { t: this.now, observations: report.evidence.length };
-              incident.timeline.push({ t: this.now, msg: `Provider ticket filed with ${report.evidence.length} recorded observations` });
-              this.touch();
-            }
+        const incident = this.openIncidents().find((inc) => scenarioById(inc.scenario)?.response?.team === 'isp');
+        if (incident) {
+          const report = incident.response ??= { evidence: [] };
+          if (!report.team) {
+            report.team = 'isp';
+            report.handoff = { t: this.now, observations: report.evidence.length };
+            incident.timeline.push({ t: this.now, msg: `Provider ticket filed with ${report.evidence.length} recorded observations` });
+            this.touch();
           }
         }
         if (s.net.ispTicketOpen) return { ok: true, msg: 'A ticket is already open with the ISP.' };
@@ -1822,7 +1817,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
 
   private addWorkOrders(day: number): void {
     const s = this.s;
-    if (this.demo || isWeekend(s.t) || (s.lastWorkOrderDay ?? -1) >= day) return;
+    if (isWeekend(s.t) || (s.lastWorkOrderDay ?? -1) >= day) return;
     s.lastWorkOrderDay = day;
     const shift = Math.floor(day / 7) * 5 + day % 7;
     for (let slot = 0; slot < 2; slot++) {

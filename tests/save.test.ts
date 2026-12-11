@@ -46,6 +46,22 @@ describe('saves', () => {
     }
   });
 
+  it('lists every Practice Lab scenario and opens advanced deep links in the browser menu', () => {
+    platform.browser = true;
+    vi.stubGlobal('window', { location: { search: '?scenario=ospf-area-mismatch' } });
+    vi.stubGlobal('document', { querySelector: () => null });
+    try {
+      const menu = renderToStaticMarkup(createElement(StartScreen, { onStart: vi.fn() }));
+      expect(menu).toContain('START PRACTICE');
+      expect(menu).not.toContain('data-menu-item="continue"');
+      expect(menu).toContain('value="ospf-area-mismatch" selected=""');
+      for (const scenario of SCENARIOS) expect(menu).toContain(`value="${scenario.id}"`);
+    } finally {
+      vi.unstubAllGlobals();
+      platform.browser = false;
+    }
+  });
+
   it('keeps legacy progress until its save file has been written', () => {
     const game = newGame();
     const cleanup = vi.fn();

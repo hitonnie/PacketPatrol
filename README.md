@@ -2,7 +2,7 @@
 
 Play as the network engineer for Brightloop Software. Read staff reports, trace network paths, and fix simulated office outages from Cisco IOS-style, Windows, and Linux terminals.
 
-[Play the browser demo](https://packetpatrol.vercel.app/play/index.html) · [Get the desktop game](https://packetpatrol.vercel.app/#download) · [Browse the source](https://github.com/hitonnie/PacketPatrol/tree/packet-patrol-source)
+[Play in browser](https://packetpatrol.vercel.app/play/index.html) · [Get the desktop game](https://packetpatrol.vercel.app/#download) · [Browse the source](https://github.com/hitonnie/PacketPatrol/tree/packet-patrol-source)
 
 ![Top-down view of the Brightloop office and network equipment](https://packetpatrol.vercel.app/assets/office-floor.webp)
 
@@ -10,12 +10,12 @@ Play as the network engineer for Brightloop Software. Read staff reports, trace 
 
 | Platform | Play or download | Progress |
 | --- | --- | --- |
-| Browser | [Free demo](https://packetpatrol.vercel.app/play/index.html) with 10 scenarios | Resets when you refresh |
+| Browser | [Full game](https://packetpatrol.vercel.app/play/index.html) with all 45 scenarios | Resets when you refresh |
 | Windows x64 | [v1.0.14 installer](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.14) | Local autosave |
 | macOS 13+ | [v1.0.15 DMGs](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.15) for Apple silicon and Intel | Local autosave |
 | Linux x64 | [v1.0.15 downloads](https://github.com/hitonnie/PacketPatrol/releases/tag/v1.0.15) as AppImage or `.deb` | Local autosave |
 
-The full desktop game includes 45 scenarios and supports offline play. Desktop downloads require access to the private GitHub repository. Each release includes a SHA-256 checksum.
+Both editions include 45 scenarios. Desktop downloads support offline play. Each release includes a SHA-256 checksum.
 
 ## What you do on shift
 
@@ -48,7 +48,7 @@ npm run build
 | Task | Command |
 | --- | --- |
 | Run the desktop app | `npm run desktop` |
-| Build the standalone browser demo | `npm run build:browser` |
+| Build the standalone browser build | `npm run build:browser` |
 | Package Windows x64 | `npm run dist:win` |
 | Package macOS | `npm run dist:mac -- --arm64` or `npm run dist:mac -- --x64` |
 | Package Linux x64 | `npm run dist:linux` |

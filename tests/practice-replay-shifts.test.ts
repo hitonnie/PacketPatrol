@@ -16,7 +16,7 @@ function tick(game: Game, time: number): void {
 
 describe('Practice Lab', () => {
   it.each(SCENARIOS.map((scenario) => [scenario.name, scenario] as const))('opens %s in isolation', (_name, scenario) => {
-    const lab = Game.createPractice(12345, scenario, false)!;
+    const lab = Game.createPractice(12345, scenario)!;
     expect(lab.openIncidents()[0]?.scenario).toBe(scenario.id);
     expect(lab.s.tasks).toHaveLength(0);
   });
@@ -25,8 +25,8 @@ describe('Practice Lab', () => {
     writeSave.mockClear();
     expect(Game.create(99, opts).save()).toBe(true);
     const scope = scenarioById('port-shutdown')!;
-    const lab = Game.createPractice(99, scope, false)!;
-    const retry = Game.createPractice(lab.s.seed, scope, false)!;
+    const lab = Game.createPractice(99, scope)!;
+    const retry = Game.createPractice(lab.s.seed, scope)!;
     expect(retry.openIncidents()[0]?.data).toEqual(lab.openIncidents()[0]?.data);
     expect(lab.save()).toBe(false);
     expect(writeSave).toHaveBeenCalledTimes(1);

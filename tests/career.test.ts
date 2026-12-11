@@ -129,8 +129,8 @@ describe('packet display paths', () => {
 });
 
 describe('work pressure and staff inbox', () => {
-  function staffedOffice(minute: number, demo = false): Game {
-    const game = Game.create(12345, { tutorial: false, reproducible: true, hintMode: 'earned', demo });
+  function staffedOffice(minute: number): Game {
+    const game = Game.create(12345, { tutorial: false, reproducible: true, hintMode: 'earned' });
     game.s.director.nextAt = Infinity;
     game.s.t = minute;
     for (const employee of game.s.employees) {
@@ -189,7 +189,7 @@ describe('work pressure and staff inbox', () => {
 
   it('awards more points for quick verified work than for the same late repair', () => {
     const repair = (elapsed: number) => {
-      const game = staffedOffice(9 * 60, true);
+      const game = staffedOffice(9 * 60);
       const fault = scenarioById('port-shutdown')!;
       expect(game.startPractice(fault)).toBe(true);
       const incident = game.openIncidents()[0];
@@ -204,7 +204,7 @@ describe('work pressure and staff inbox', () => {
   });
 
   it('sends staff chat and a real equipment lead without duplicating the lead after a reload', () => {
-    const game = staffedOffice(8 * 60 + 20, true);
+    const game = staffedOffice(8 * 60 + 20);
     game.minuteTick();
     const greeting = game.s.inbox.find((item) => item.kind === 'chat');
     expect(greeting?.from).toBeTruthy();
@@ -219,7 +219,7 @@ describe('work pressure and staff inbox', () => {
     const upgrade = game.s.inbox.find((item) => item.kind === 'upgrade');
     expect(upgrade).toMatchObject({ incidentId: incident.id, upgradeId: 'nms' });
 
-    const resumed = new Game(JSON.parse(game.serialize()), true);
+    const resumed = new Game(JSON.parse(game.serialize()));
     resumed.s.t += 30;
     resumed.minuteTick();
     expect(resumed.s.inbox.filter((item) => item.kind === 'upgrade')).toHaveLength(1);

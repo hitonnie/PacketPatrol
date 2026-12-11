@@ -14,8 +14,8 @@ const practiceTopics = [...new Set(practiceScenarios.map((scenario) => scenario.
 
 export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: string) => void }) {
   const { t, language } = useLanguage();
-  const { muted } = useSyncExternalStore(gameAudio.subscribe, gameAudio.getPreferences);
-  const [saved] = useState(() => Game.load());
+  const { muted } = useSyncExternalStore(gameAudio.subscribe, gameAudio.getPreferences, gameAudio.getPreferences);
+  const [saved, setSaved] = useState(() => Game.load());
   const [requestedPractice] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('scenario');
     return !desktop && practiceScenarios.some((scenario) => scenario.id === id) ? id ?? '' : '';
@@ -41,6 +41,15 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
     menuRef.current?.querySelector<HTMLButtonElement>('button[data-menu-item]')?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
+    if (!desktop) return;
+    const refreshSave = () => {
+      setSaved(Game.load());
+      setConfirmNew(false);
+    };
+    window.addEventListener('focus', refreshSave);
+    return () => window.removeEventListener('focus', refreshSave);
+  }, []);
+  useEffect(() => {
     if (!confirmNew) return;
     const t = window.setTimeout(() => setConfirmNew(false), 4000);
     return () => window.clearTimeout(t);
@@ -64,8 +73,17 @@ export function StartScreen({ onStart }: { onStart: (g: Game, incidentId?: strin
     onStart(g, g.practice ? g.openIncidents()[0]?.id : undefined);
   };
 
+  const resume = () => {
+    const currentSave = Game.load();
+    if (currentSave) onStart(currentSave);
+    else {
+      setSaved(null);
+      setConfirmNew(false);
+    }
+  };
+
   const items: MainMenuItem[] = [
-    ...(saved ? [{ id: 'continue', label: t('Continue').toLocaleUpperCase(language), variant: 'xp' as const, action: () => onStart(saved), hint: `Resume ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` }] : []),
+    ...(saved ? [{ id: 'continue', label: t('Continue').toLocaleUpperCase(language), variant: 'xp' as const, action: resume, hint: `Resume ${fmtDay(saved.s.t)} ${fmtClock(saved.s.t)}` }] : []),
     {
       id: 'new',
       label: t(confirmNew ? 'Overwrite save?' : selectedScenario ? 'Start practice' : 'New game').toLocaleUpperCase(language),

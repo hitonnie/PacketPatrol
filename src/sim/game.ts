@@ -2043,8 +2043,12 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     const bridge = desktop;
     if (!bridge) return null;
     // Older desktop builds stored progress in the Electron window's local storage.
-    const candidates = [() => bridge.readSave(), () => bridge.readSave(true), () => localStorage.getItem(LEGACY_DESKTOP_SAVE_KEY)];
-    for (const read of candidates) {
+    const candidates = [
+      { read: () => bridge.readSave(), legacy: false },
+      { read: () => bridge.readSave(true), legacy: false },
+      { read: () => localStorage.getItem(LEGACY_DESKTOP_SAVE_KEY), legacy: true },
+    ];
+    for (const { read, legacy } of candidates) {
       try {
         const raw = read();
         if (!raw) continue;
@@ -2059,7 +2063,16 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
             ![st.score, st.budget, st.productivity, st.satisfaction].every(Number.isFinite) ||
             ![st.employees, st.meetings, st.incidents, st.inbox, st.tasks, st.purchases,
               st.prodHistory, st.manager, st.changes, st.feed, st.days].every(Array.isArray)) continue;
-        return new Game(st);
+        const game = new Game(st);
+        if (legacy) {
+          if (!game.save()) return null;
+          try {
+            localStorage.removeItem(LEGACY_DESKTOP_SAVE_KEY);
+          } catch {
+            // The new file is already on disk even if storage cleanup fails.
+          }
+        }
+        return game;
       } catch {
         // A damaged file should not stop the next candidate from loading.
       }

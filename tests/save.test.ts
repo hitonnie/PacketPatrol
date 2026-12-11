@@ -2,12 +2,15 @@ import { mkdirSync, mkdtempSync, rmdirSync, rmSync, writeFileSync } from 'node:f
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { SCENARIOS } from '../src/incidents/scenarios';
 import { Game } from '../src/sim/game';
 import type { GameState } from '../src/sim/types';
+import { StartScreen } from '../src/ui/StartScreen';
 
-const platform = vi.hoisted(() => ({ desktop: { readSave: vi.fn() }, browser: false }));
+const platform = vi.hoisted(() => ({ desktop: { readSave: vi.fn(), writeSave: vi.fn() }, browser: false }));
 vi.mock('../src/core/platform', () => ({
   get desktop() { return platform.browser ? null : platform.desktop; },
 }));
@@ -24,6 +27,44 @@ const { createSaveStore } = require('../electron/save-store.cjs') as {
 const newGame = () => Game.create(8, { tutorial: false, reproducible: true, hintMode: 'earned' });
 
 describe('saves', () => {
+  it('shows Continue only when the main menu loads a usable save', () => {
+    const save = newGame().serialize();
+    vi.stubGlobal('window', { location: { search: '' } });
+    vi.stubGlobal('document', { querySelector: () => null });
+    vi.stubGlobal('localStorage', { getItem: () => null });
+    const renderMenu = () => renderToStaticMarkup(createElement(StartScreen, { onStart: vi.fn() }));
+    try {
+      platform.desktop.readSave.mockReturnValue(null);
+      expect(renderMenu()).not.toContain('data-menu-item="continue"');
+      platform.desktop.readSave.mockReturnValue('{"version":4}');
+      expect(renderMenu()).not.toContain('data-menu-item="continue"');
+      platform.desktop.readSave.mockImplementation((backup?: boolean) => backup ? save : null);
+      expect(renderMenu()).toContain('data-menu-item="continue"');
+    } finally {
+      platform.desktop.readSave.mockReset();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps legacy progress until its save file has been written', () => {
+    const game = newGame();
+    const cleanup = vi.fn();
+    vi.stubGlobal('localStorage', { getItem: () => game.serialize(), removeItem: cleanup });
+    platform.desktop.readSave.mockReturnValue(null);
+    platform.desktop.writeSave.mockReturnValueOnce(false).mockReturnValueOnce(true);
+    try {
+      expect(Game.load()).toBeNull();
+      expect(cleanup).not.toHaveBeenCalled();
+      expect(Game.load()?.s.seed).toBe(game.s.seed);
+      expect(platform.desktop.writeSave).toHaveBeenCalledTimes(2);
+      expect(cleanup).toHaveBeenCalledOnce();
+    } finally {
+      platform.desktop.readSave.mockReset();
+      platform.desktop.writeSave.mockReset();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('takes a complete snapshot after each incident closes', () => {
     const game = newGame();
     const scenario = SCENARIOS.find(({ id }) => id === 'port-shutdown')!;

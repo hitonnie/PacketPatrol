@@ -198,6 +198,7 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
   skipping = false;
   /** Wall-clock time of the last successful save (not stored in the save itself). */
   lastSavedAt: number | null = null;
+  private preserveBackupOnSave = false;
   private saveListeners = new Set<(ok: boolean) => void>();
 
   constructor(state: SavedGameState, readonly practice: ScenarioDef | null = null) {
@@ -2020,11 +2021,14 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (!desktop || this.practice) return false;
     let ok = false;
     try {
-      ok = desktop.writeSave(this.serialize());
+      ok = desktop.writeSave(this.serialize(), this.preserveBackupOnSave);
     } catch {
       ok = false;
     }
-    if (ok) this.lastSavedAt = Date.now();
+    if (ok) {
+      this.lastSavedAt = Date.now();
+      this.preserveBackupOnSave = false;
+    }
     for (const fn of this.saveListeners) fn(ok);
     return ok;
   }
@@ -2039,11 +2043,11 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
     if (!bridge) return null;
     // Older desktop builds stored progress in the Electron window's local storage.
     const candidates = [
-      { read: () => bridge.readSave(), legacy: false },
-      { read: () => bridge.readSave(true), legacy: false },
-      { read: () => localStorage.getItem(LEGACY_DESKTOP_SAVE_KEY), legacy: true },
+      { read: () => bridge.readSave(), source: 'primary' },
+      { read: () => bridge.readSave(true), source: 'backup' },
+      { read: () => localStorage.getItem(LEGACY_DESKTOP_SAVE_KEY), source: 'legacy' },
     ];
-    for (const { read, legacy } of candidates) {
+    for (const { read, source } of candidates) {
       try {
         const raw = read();
         if (!raw) continue;
@@ -2058,8 +2062,10 @@ export class Game implements SimApi, ScenarioHost, PeopleHost {
             ![st.score, st.budget, st.productivity, st.satisfaction].every(Number.isFinite) ||
             ![st.employees, st.meetings, st.incidents, st.inbox, st.tasks, st.purchases,
               st.prodHistory, st.manager, st.changes, st.feed, st.days].every(Array.isArray)) continue;
+        if (!Object.values(st.net.devices).every((device) => Array.isArray(device?.ifaces) && Array.isArray(device?.logs))) continue;
         const game = new Game(st);
-        if (legacy) {
+        game.preserveBackupOnSave = source === 'backup';
+        if (source === 'legacy') {
           if (!game.save()) return null;
           try {
             localStorage.removeItem(LEGACY_DESKTOP_SAVE_KEY);

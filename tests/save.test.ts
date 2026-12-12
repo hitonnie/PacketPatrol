@@ -20,7 +20,7 @@ const { createSaveStore } = require('../electron/save-store.cjs') as {
   createSaveStore: (directory: string, legacyDirectory?: string) => {
     file: string;
     read: (fromBackup?: boolean) => string | null;
-    write: (json: string) => boolean;
+    write: (json: string, preserveBackup?: boolean) => boolean;
   };
 };
 
@@ -127,6 +127,60 @@ describe('saves', () => {
     const damaged = JSON.stringify({ ...game.s, seed: 9, settings: null, inbox: null });
     platform.desktop.readSave.mockImplementation((fromBackup?: boolean) => fromBackup ? backup : damaged);
     expect(Game.load()?.s.seed).toBe(game.s.seed);
+  });
+
+  it('falls back when a saved device is missing its logs', () => {
+    const game = newGame();
+    const backup = game.serialize();
+    const damaged = JSON.parse(backup) as GameState;
+    damaged.seed++;
+    Reflect.deleteProperty(damaged.net.devices['core-sw1'], 'logs');
+    platform.desktop.readSave.mockImplementation((fromBackup?: boolean) =>
+      fromBackup ? backup : JSON.stringify(damaged),
+    );
+
+    const recovered = Game.load();
+    expect(recovered?.s.seed).toBe(game.s.seed);
+    expect(recovered?.serialize()).toBe(backup);
+  });
+
+  it('preserves a recovered backup through the first successful autosave', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'packet-patrol-recovery-'));
+    const store = createSaveStore(directory);
+    const game = newGame();
+    const original = game.serialize();
+    const pending = store.file + '.tmp';
+    platform.desktop.readSave.mockImplementation(store.read);
+    platform.desktop.writeSave.mockImplementation(store.write);
+
+    try {
+      expect(store.write(original)).toBe(true);
+      game.s.t++;
+      expect(store.write(game.serialize())).toBe(true);
+      const damaged = JSON.stringify({ ...game.s, speed: 99 });
+      writeFileSync(store.file, damaged, 'utf8');
+
+      const recovered = Game.load()!;
+      expect(recovered.s.t).toBe(game.s.t - 1);
+      recovered.s.t += 2;
+      mkdirSync(pending);
+      expect(recovered.save()).toBe(false);
+      expect(store.read(true)).toBe(original);
+      rmdirSync(pending);
+
+      expect(recovered.save()).toBe(true);
+      const repaired = recovered.serialize();
+      expect(store.read()).toBe(repaired);
+      expect(store.read(true)).toBe(original);
+
+      recovered.s.t++;
+      expect(recovered.save()).toBe(true);
+      expect(store.read(true)).toBe(repaired);
+    } finally {
+      platform.desktop.readSave.mockReset();
+      platform.desktop.writeSave.mockReset();
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it('ignores existing browser saves and leaves browser storage untouched', () => {

@@ -56,14 +56,14 @@ function createSaveStore(dir, legacyDir) {
     read(fromBackup = false) {
       return fromBackup ? readValid(backup) : readValid(file);
     },
-    write(json) {
+    write(json, preserveBackup = false) {
       if (!validSave(json)) return false;
       const previous = readValid(file);
       if (previous === json) return true;
       try {
         fs.mkdirSync(dir, { recursive: true });
-        // Preserve the good backup if the primary file was damaged.
-        if (previous !== null) replaceFile(backup, previous);
+        // Recovery may reject a primary save that passes the store's format check.
+        if (!preserveBackup && previous !== null) replaceFile(backup, previous);
         replaceFile(file, json);
         return true;
       } catch {

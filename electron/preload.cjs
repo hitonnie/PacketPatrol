@@ -8,6 +8,6 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('packetPatrolDesktop', {
   saveLocation: ipcRenderer.sendSync('packet-patrol:save-location'),
   readSave: (fromBackup = false) => ipcRenderer.sendSync('packet-patrol:save-read', fromBackup),
-  writeSave: (json) => ipcRenderer.sendSync('packet-patrol:save-write', json),
+  writeSave: (json, preserveBackup = false) => ipcRenderer.sendSync('packet-patrol:save-write', json, preserveBackup),
   openSaveFolder: () => ipcRenderer.invoke('packet-patrol:save-open-folder'),
 });

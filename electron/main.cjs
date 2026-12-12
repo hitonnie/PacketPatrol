@@ -90,8 +90,8 @@ function registerSaveFile() {
   ipcMain.on('packet-patrol:save-read', (e, fromBackup) => {
     e.returnValue = trusted(e) ? saves.read(fromBackup === true) : null;
   });
-  ipcMain.on('packet-patrol:save-write', (e, json) => {
-    e.returnValue = trusted(e) && saves.write(json);
+  ipcMain.on('packet-patrol:save-write', (e, json, preserveBackup) => {
+    e.returnValue = trusted(e) && saves.write(json, preserveBackup === true);
   });
   ipcMain.handle('packet-patrol:save-open-folder', async (e) => {
     if (!trusted(e)) return false;
